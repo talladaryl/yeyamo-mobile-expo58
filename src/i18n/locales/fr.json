@@ -121,7 +121,7 @@
     "types": { "place": "Lieux", "event": "Événements", "experience": "Expériences", "culture": "Culture", "artwork": "Œuvres", "artisan": "Artisans" },
     "searchSuggestions": "Suggestions et résultats",
     "searchEmptyTitle": "Recherchez ce qui vous inspire",
-    "searchEmptyDescription": "Lieux, événements, œuvres, artisans et cultures sont recherchés dans Discovery.",
+    "searchEmptyDescription": "Trouvez des lieux, événements, œuvres, artisans et cultures.",
     "searchUnavailable": "La recherche est indisponible.",
     "noSearchResults": "Aucun résultat pour ces filtres.",
     "searchRetry": "Réessayer",
