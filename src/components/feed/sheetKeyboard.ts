@@ -39,6 +39,6 @@ export const useSheetKeyboardHeight = IS_ANDROID ? useNoKeyboardHeight : useIosK
  */
 export function sheetKeyboardProps(topInset: number) {
   return IS_ANDROID
-    ? { keyboardBehavior: 'interactive', keyboardBlurBehavior: 'restore', topInset } as const
+    ? { keyboardBehavior: 'fillParent', keyboardBlurBehavior: 'restore', topInset } as const
     : {};
 }
