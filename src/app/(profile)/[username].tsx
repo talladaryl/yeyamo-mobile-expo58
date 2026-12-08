@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Share, Text, TouchableOpacity, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Avatar } from '@/components/ui/Avatar';
+import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { SafeScreen } from '@/components/ui/SafeScreen';
 import { PublicationGrid } from '@/components/profile/PublicationGrid';
 import { ProfileSafetySheet } from '@/components/profile/ProfileSafetySheet';
 import { StoryRing } from '@/components/story/StoryRing';
+import { authService } from '@/features/auth/auth.service';
+import { useAuthStore } from '@/features/auth/auth.store';
 import { useAuth } from '@/features/auth/useAuth';
 import { useCreateConversation } from '@/features/chat/useChat';
 import type { UserProfile } from '@/features/profile/types';
@@ -15,6 +18,28 @@ import { useFollowActions, usePublicSocialProfile, useUserSearch } from '@/featu
 import { useThemeStore } from '@/features/theme/theme.store';
 import { useStories } from '@/features/story/useStory';
 import { traceProfileRuntime, traceStoryRuntime } from '@/features/social/social.runtime-trace';
+import { normalizeApiError } from '@/services/api/errors';
+import { isProfileUuid } from '@/utils/profile-route';
+
+type ProfileFailure = 'not-found' | 'connection' | 'session' | 'unavailable';
+
+const FAILURE_TEXT: Record<ProfileFailure, { title: string; message?: string }> = {
+  'not-found': { title: 'Profil introuvable' },
+  connection: { title: 'Connexion impossible', message: 'Vérifiez votre connexion, puis réessayez.' },
+  session: { title: 'Session expirée', message: 'Reconnectez-vous pour voir ce profil.' },
+  unavailable: { title: 'Profil indisponible', message: 'Ce profil ne peut pas être affiché pour le moment.' },
+};
+
+function profileFailure(query: { error: unknown; fetchStatus: string }): ProfileFailure {
+  // Hors ligne, la requete est en pause : ni erreur, ni donnees.
+  if (query.fetchStatus === 'paused') return 'connection';
+  if (!query.error) return 'not-found';
+  const { status, code, kind } = normalizeApiError(query.error);
+  if (status === 401 || code === 'SESSION_CLOSED') return 'session';
+  if (status === 404) return 'not-found';
+  if (kind === 'network' || kind === 'timeout' || kind === 'service_unavailable') return 'connection';
+  return 'unavailable';
+}
 
 export default function PublicProfileScreen() {
   const params = useLocalSearchParams<{ username?: string | string[] }>();
@@ -22,22 +47,28 @@ export default function PublicProfileScreen() {
   const router = useRouter();
   const colors = useThemeStore((state) => state.colors);
   const { user: currentUser } = useAuth();
+  const isDemo = useAuthStore((state) => state.sessionMode?.startsWith('demo-') ?? false);
   const storiesQuery = useStories();
   const [isFollowing, setFollowing] = useState(false);
   const [safetySheetOpen, setSafetySheetOpen] = useState(false);
-  const routeIsProfileUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(username);
+  const routeIsProfileUuid = isProfileUuid(username);
   const directProfile = usePublicSocialProfile(routeIsProfileUuid ? username : undefined);
   const search = useUserSearch(routeIsProfileUuid ? '' : username);
+  const profileQuery = routeIsProfileUuid ? directProfile : search;
+  // Une seule correspondance exacte, sinon rien : suivre, bloquer ou signaler
+  // viserait le compte d'une autre personne.
+  const exactMatches = (search.data ?? []).filter((item) => item.username === username);
   const searchResult = routeIsProfileUuid
     ? directProfile.data
-    : (search.data ?? []).find((item) => item.username === username) ?? search.data?.[0];
-  const isLoading = routeIsProfileUuid ? directProfile.isLoading : search.isLoading;
+    : exactMatches.length === 1 ? exactMatches[0] : undefined;
+  const isLoading = profileQuery.isLoading;
   const publicPosts = usePublicProfilePublications(searchResult?.content_author_id);
   const { follow, unfollow } = useFollowActions();
   const createConversation = useCreateConversation();
   const isOwnProfile = Boolean(
     currentUser
-    && (currentUser.username === username || searchResult?.content_author_id === String(currentUser.id)),
+    // Hors demo, `username` est fabrique : un homonyme ouvrirait mon profil.
+    && ((isDemo && currentUser.username === username) || searchResult?.content_author_id === String(currentUser.id)),
   );
 
   useEffect(() => {
@@ -75,7 +106,12 @@ export default function PublicProfileScreen() {
   if (isOwnProfile || isLoading || (Boolean(searchResult?.content_author_id) && publicPosts.isLoading)) {
     return <SafeScreen><Stack.Screen options={{ headerShown: false }} /><View className="flex-1 items-center justify-center"><ActivityIndicator color={colors.primary} /></View></SafeScreen>;
   }
-  if (!profile) return <SafeScreen><Stack.Screen options={{ headerShown: false }} /><View className="flex-row items-center px-3 py-2"><TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} className="h-11 w-11 items-center justify-center" accessibilityLabel="Retour"><Icon name="chevron-back" size={26} color={colors.text} /></TouchableOpacity></View><View className="flex-1 items-center justify-center px-8"><Icon name="person-circle-outline" size={64} color={colors.textMuted} /><Text className="mt-4 text-lg font-bold" style={{ color: colors.text }}>Profil introuvable</Text></View></SafeScreen>;
+  const failure = profileFailure(profileQuery);
+  const reconnect = async () => {
+    await authService.clearLocalSession();
+    router.replace('/(auth)/login');
+  };
+  if (!profile) return <SafeScreen><Stack.Screen options={{ headerShown: false }} /><View className="flex-row items-center px-3 py-2"><TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} className="h-11 w-11 items-center justify-center" accessibilityLabel="Retour"><Icon name="chevron-back" size={26} color={colors.text} /></TouchableOpacity></View><View className="flex-1 items-center justify-center px-8"><Icon name="person-circle-outline" size={64} color={colors.textMuted} /><Text className="mt-4 text-lg font-bold" style={{ color: colors.text }}>{FAILURE_TEXT[failure].title}</Text>{FAILURE_TEXT[failure].message ? <Text className="mt-2 text-center" style={{ color: colors.textSecondary }}>{FAILURE_TEXT[failure].message}</Text> : null}{failure === 'session' ? <View className="mt-5"><Button label="Se reconnecter" onPress={() => void reconnect()} /></View> : failure !== 'not-found' ? <View className="mt-5"><Button label="Réessayer" onPress={() => void profileQuery.refetch()} /></View> : null}</View></SafeScreen>;
 
   const toggleFollow = () => {
     const next = !isFollowing;
