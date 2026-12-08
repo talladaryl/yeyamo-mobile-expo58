@@ -148,6 +148,8 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Accueil',
+          // Le fil est plein ecran et noir dans les deux themes.
+          ...(Platform.OS === 'android' ? { sceneStyle: { backgroundColor: '#000000' } } : null),
           tabBarIcon: ({ focused }) => <TabIcon kind="feed" focused={focused} inactiveColor={colors.textMuted} surfaceColor={colors.tabBar} />,
           tabBarAccessibilityLabel: 'Home feed',
         }}
