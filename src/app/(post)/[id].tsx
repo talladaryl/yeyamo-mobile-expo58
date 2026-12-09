@@ -1,7 +1,8 @@
-import { ActivityIndicator, Alert, View, Text, ScrollView, TouchableOpacity, TextInput, Dimensions, Share } from 'react-native';
+import { ActivityIndicator, Alert, View, Text, ScrollView, TouchableOpacity, TextInput, Dimensions, Platform, Share } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MediaCarousel, type CarouselMediaItem } from '@/components/media/MediaCarousel';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ import { feedApi } from '@/features/feed/feed.api';
 import { incrementFeedCommentCount, setFeedPostLikeState, setFeedPostSavedState } from '@/features/feed/useFeed';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { useAppIsActive } from '@/hooks/useAppIsActive';
+import { useAndroidKeyboardHeight } from '@/hooks/useAndroidKeyboardHeight';
 import { traceFeedRuntime, traceInteractionRuntime } from '@/features/social/social.runtime-trace';
 import { postShareUrl } from '@/features/feed/feed.share';
 
@@ -32,6 +34,8 @@ export default function PostDetailScreen() {
     likesCount: number;
   } | null>(null);
   const [comment, setComment] = useState('');
+  const insets = useSafeAreaInsets();
+  const androidKeyboardHeight = useAndroidKeyboardHeight();
   const { data: post, isLoading, refetch } = usePostDetail(id);
 
   // Videos of the carousel play only while this screen is the focused one, so
@@ -140,7 +144,10 @@ export default function PostDetailScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: colors.background }}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={Platform.OS === 'android' ? { paddingBottom: insets.bottom + androidKeyboardHeight } : undefined}
+      >
         {/* Author Header */}
         <View className="flex-row items-center justify-between px-4 py-3">
           <View className="flex-row items-center gap-3">
@@ -254,7 +261,15 @@ export default function PostDetailScreen() {
       </ScrollView>
 
       {/* Comment Input - Fixed at bottom */}
-      <View className="absolute bottom-0 left-0 right-0 border-t px-4 py-3" style={{ backgroundColor: colors.background, borderColor: colors.border }}>
+      {/* Android : la hauteur du clavier exclut la barre de navigation, deja
+          couverte par la marge basse. */}
+      <View
+        className="absolute bottom-0 left-0 right-0 border-t px-4 py-3"
+        style={[
+          { backgroundColor: colors.background, borderColor: colors.border },
+          Platform.OS === 'android' ? { bottom: androidKeyboardHeight, paddingBottom: insets.bottom + 12 } : null,
+        ]}
+      >
         <View className="flex-row items-center gap-3">
           <Image
             source={{ uri: post.author.avatar_url || '' }}
