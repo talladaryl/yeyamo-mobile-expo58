@@ -23,6 +23,21 @@ import { isProfileUuid } from '@/utils/profile-route';
 
 type ProfileFailure = 'not-found' | 'connection' | 'session' | 'unavailable';
 
+/**
+ * Les onglets du profil d'un autre utilisateur (C4 T6).
+ *
+ * <p>Les memes que sur son propre profil, dans le meme ordre et avec les memes
+ * icones. « Republications » y figure pour que la structure soit la meme d'un
+ * profil a l'autre -- un onglet present ici et absent la se lit comme un
+ * defaut.</p>
+ */
+const PUBLIC_PROFILE_TABS = [
+  { id: 'posts', label: 'Publications', icon: 'grid-outline', activeIcon: 'grid' },
+  { id: 'reposts', label: 'Republications', icon: 'repeat-outline', activeIcon: 'repeat' },
+] as const;
+
+type PublicProfileTab = (typeof PUBLIC_PROFILE_TABS)[number]['id'];
+
 const FAILURE_TEXT: Record<ProfileFailure, { title: string; message?: string }> = {
   'not-found': { title: 'Profil introuvable' },
   connection: { title: 'Connexion impossible', message: 'Vérifiez votre connexion, puis réessayez.' },
@@ -51,6 +66,7 @@ export default function PublicProfileScreen() {
   const storiesQuery = useStories();
   const [isFollowing, setFollowing] = useState(false);
   const [safetySheetOpen, setSafetySheetOpen] = useState(false);
+  const [selectedTab, setSelectedTab] = useState<PublicProfileTab>('posts');
   const routeIsProfileUuid = isProfileUuid(username);
   const directProfile = usePublicSocialProfile(routeIsProfileUuid ? username : undefined);
   const search = useUserSearch(routeIsProfileUuid ? '' : username);
@@ -142,8 +158,36 @@ export default function PublicProfileScreen() {
         <View className="mt-5 w-full flex-row items-center justify-center"><ProfileMetric value={profile.following_count} label="Abonnements" /><MetricDivider /><ProfileMetric value={profile.followers_count} label="Abonnés" /><MetricDivider /><ProfileMetric value={profile.posts_count} label="Publications" /></View>
         <View className="mt-5 w-full flex-row gap-2"><TouchableOpacity onPress={toggleFollow} disabled={follow.isPending || unfollow.isPending} className={`flex-1 items-center rounded-xl py-3 ${isFollowing ? '' : 'bg-[#EF4444]'}`} style={isFollowing ? { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border } : undefined}><Text className="font-extrabold" style={{ color: isFollowing ? colors.text : '#FFFFFF' }}>{isFollowing ? 'Abonné' : 'Suivre'}</Text></TouchableOpacity><TouchableOpacity onPress={() => void openConversation()} disabled={createConversation.isPending} className="flex-1 items-center rounded-xl border py-3" style={{ backgroundColor: colors.card, borderColor: colors.border }}><Text className="font-extrabold" style={{ color: colors.text }}>{createConversation.isPending ? 'Ouverture…' : 'Message'}</Text></TouchableOpacity></View>
       </View>
-      <View className="flex-row border-b" style={{ backgroundColor: colors.background, borderColor: colors.border }}><View className="flex-1 items-center border-b-2 py-3" style={{ borderColor: colors.primary }} accessibilityRole="tab" accessibilityState={{ selected: true }} accessibilityLabel="Publications"><Icon name="grid" size={24} color={colors.primary} /></View></View>
-      {publicPosts.isError ? <View className="items-center px-8 py-20"><Icon name="alert-circle-outline" size={42} color={colors.textMuted} /><Text className="mt-4 text-base font-bold" style={{ color: colors.text }}>Publications indisponibles</Text></View> : (publicPosts.data ?? []).length ? <PublicationGrid publications={publicPosts.data ?? []} onPressPublication={(post) => { traceProfileRuntime('PROFILE_GRID_ITEM_PRESS', { flow: 'public-profile', viewerAuthUserId: currentUser?.id ?? null, profileId: String(profile.id), postId: String(post.id), selectedTab: 'posts', destination: '/(post)/' + post.id }); router.push(('/(post)/' + post.id) as never); }} /> : <View className="items-center px-8 py-20"><Icon name="grid-outline" size={42} color={colors.textMuted} /><Text className="mt-4 text-base font-bold" style={{ color: colors.text }}>Aucune publication</Text><Text className="mt-1 text-center text-sm" style={{ color: colors.textSecondary }}>Les publications publiques de ce profil apparaitront ici.</Text></View>}
+      <View className="flex-row border-b" style={{ backgroundColor: colors.background, borderColor: colors.border }}>
+        {PUBLIC_PROFILE_TABS.map((tab) => {
+          const active = selectedTab === tab.id;
+          return (
+            <TouchableOpacity
+              key={tab.id}
+              onPress={() => setSelectedTab(tab.id)}
+              className="flex-1 items-center border-b-2 py-3"
+              style={{ borderColor: active ? colors.primary : 'transparent' }}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={tab.label}
+            >
+              <Icon name={active ? tab.activeIcon : tab.icon} size={24} color={active ? colors.primary : colors.textMuted} />
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      {selectedTab === 'reposts' ? (
+        /* C4 T6. Les republications n'existent pas encore : aucune route de
+           l'API ne les rend, et le profil de la personne elle-meme affiche le
+           meme etat vide. L'onglet est la pour que la structure soit la meme
+           d'un profil a l'autre ; le jour ou l'API existera, c'est ici que la
+           grille viendra -- la MEME que pour les publications. */
+        <View className="items-center px-8 py-20">
+          <Icon name="repeat-outline" size={42} color={colors.textMuted} />
+          <Text className="mt-4 text-base font-bold" style={{ color: colors.text }}>Aucune republication</Text>
+          <Text className="mt-1 text-center text-sm" style={{ color: colors.textSecondary }}>Les republications de ce profil apparaitront ici.</Text>
+        </View>
+      ) : publicPosts.isError ? <View className="items-center px-8 py-20"><Icon name="alert-circle-outline" size={42} color={colors.textMuted} /><Text className="mt-4 text-base font-bold" style={{ color: colors.text }}>Publications indisponibles</Text></View> : (publicPosts.data ?? []).length ? <PublicationGrid publications={publicPosts.data ?? []} onPressPublication={(post) => { traceProfileRuntime('PROFILE_GRID_ITEM_PRESS', { flow: 'public-profile', viewerAuthUserId: currentUser?.id ?? null, profileId: String(profile.id), postId: String(post.id), selectedTab: 'posts', destination: '/(post)/' + post.id }); router.push(('/(post)/' + post.id) as never); }} /> : <View className="items-center px-8 py-20"><Icon name="grid-outline" size={42} color={colors.textMuted} /><Text className="mt-4 text-base font-bold" style={{ color: colors.text }}>Aucune publication</Text><Text className="mt-1 text-center text-sm" style={{ color: colors.textSecondary }}>Les publications publiques de ce profil apparaitront ici.</Text></View>}
     </ScrollView>
     <ProfileSafetySheet visible={safetySheetOpen} onClose={() => setSafetySheetOpen(false)} profileId={String(profile.id)} displayName={profile.display_name} />
   </SafeScreen>;

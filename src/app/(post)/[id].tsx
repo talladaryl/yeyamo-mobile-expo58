@@ -1,6 +1,7 @@
 import { ActivityIndicator, Alert, View, Text, ScrollView, TouchableOpacity, TextInput, Dimensions, Platform, Share } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
+import { formatPostDate } from '@/utils/datetime';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -163,7 +164,8 @@ export default function PostDetailScreen() {
                   <Ionicons name="checkmark-circle" size={16} color="#3B82F6" />
                 )}
               </View>
-              <Text className="text-xs" style={{ color: colors.textSecondary }}>{post.created_at}</Text>
+              {/* C4 T5.1. Affichait « 2026-12-08T20:54:04.075442Z » tel quel. */}
+              <Text className="text-xs" style={{ color: colors.textSecondary }}>{formatPostDate(post.created_at)}</Text>
             </View>
           </View>
         </View>
@@ -250,7 +252,7 @@ export default function PostDetailScreen() {
                   <Text className="text-sm leading-5" style={{ color: colors.text }}>{commentItem.text}</Text>
                 </View>
                 <View className="flex-row items-center gap-4 mt-1 ml-3">
-                  <Text className="text-xs" style={{ color: colors.textSecondary }}>{commentItem.created_at}</Text>
+                  <Text className="text-xs" style={{ color: colors.textSecondary }}>{formatPostDate(commentItem.created_at)}</Text>
                 </View>
               </View>
             </View>
