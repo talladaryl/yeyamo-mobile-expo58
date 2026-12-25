@@ -1,6 +1,7 @@
-import { ActivityIndicator, Alert, Dimensions, Platform, Pressable, ScrollView, Share, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, Platform, Pressable, ScrollView, Share, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { openDetail } from '@/features/navigation/modal-stack';
+import { mediaFrame } from '@/features/feed/media-frame';
 import { Avatar } from '@/components/ui/Avatar';
 import { useCurrentViewerContentIdentity } from '@/features/social/useSocial';
 import { commentAuthorDestination } from '@/features/comments/comment-navigation';
@@ -146,6 +147,8 @@ export default function PostDetailScreen() {
   // chaque ecran recopiait.
   const { active: carouselActive } = usePlaybackGate();
 
+  const { height: windowHeight } = useWindowDimensions();
+
   const carouselItems = useMemo<CarouselMediaItem[]>(
     () => (post?.media ?? []).map((media) => ({
       id: String(media.id),
@@ -155,6 +158,22 @@ export default function PostDetailScreen() {
     })),
     [post?.media],
   );
+
+  /**
+   * Le cadre du média, règle commune au fil et au détail (T2-D 3.2).
+   *
+   * <p>Sur les dimensions rendues par media-service, donc connues avant le
+   * premier rendu : aucune mesure de l'image chargée, donc aucun saut.</p>
+   */
+  const detailFrame = useMemo(() => {
+    const first = post?.media?.[0];
+    return mediaFrame({
+      width: first?.width,
+      height: first?.height,
+      frameWidth: width,
+      visibleHeight: windowHeight,
+    });
+  }, [post?.media, windowHeight]);
 
   useEffect(() => {
     if (!post || !id || isDemo || recordedViewPostId.current === id) return;
@@ -285,12 +304,20 @@ export default function PostDetailScreen() {
           ) : null}
         </View>
 
-        {/* Post media — every attachment, swipeable */}
+        {/* Post media — every attachment, swipeable.
+
+            T2-D 3.2 : le cadre suit le ratio RÉEL du premier média, borné entre
+            9:16 et 1,91:1 et plafonné à 75 % de la hauteur visible. Il valait
+            `width * 1.25`, soit 4:5 pour tout le monde : un panorama y perdait
+            son sujet exactement comme dans le fil. Les médias suivants sont
+            affichés en entier dans ce cadre -- c'est pourquoi `contentFit` passe
+            à `contain` dès qu'il y en a plus d'un. */}
         {carouselItems.length ? (
           <MediaCarousel
             items={carouselItems}
             width={width}
-            height={width * 1.25}
+            height={detailFrame.height}
+            contentFit={detailFrame.contain || carouselItems.length > 1 ? 'contain' : 'cover'}
             isActive={carouselActive}
             onIndexChange={(index) => traceFeedRuntime('CAROUSEL_PAGE_CHANGE', { postId: String(id), index, total: carouselItems.length })}
           />
@@ -344,9 +371,16 @@ export default function PostDetailScreen() {
             {post.caption}
           </Text>
           {post.place_tag && (
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => openDetail(`/(places)/${post.place_tag?.id}` as Href)}
               className="flex-row items-center gap-1 mt-2"
+              // T2-D 2.1. Ce n'est pas un bouton d'action -- c'est le lieu associé,
+              // écrit comme une métadonnée -- mais il s'appuie, et sa ligne ne fait
+              // qu'une vingtaine de points. `hitSlop` porte la cible à 44 sans rien
+              // changer au dessin.
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Voir le lieu ${post.place_tag.name}`}
             >
               <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
               <Text className="text-xs" style={{ color: colors.textSecondary }}>{post.place_tag.name}</Text>

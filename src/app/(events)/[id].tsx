@@ -1,6 +1,11 @@
-import { ActivityIndicator, Alert, Modal, View, Text, ScrollView, TouchableOpacity, Dimensions, Linking, Share } from 'react-native';
-import { useState } from 'react';
-import { useLocalSearchParams, useRouter, Stack, type Href } from 'expo-router';
+import { ActivityIndicator, Alert, Modal, View, Text, ScrollView, TouchableOpacity, Dimensions, Linking, Share, useWindowDimensions } from 'react-native';
+import { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter, Stack, useIsFocused, type Href } from 'expo-router';
+import { MediaCarousel } from '@/components/media/MediaCarousel';
+import { useMediaAttachment } from '@/features/media/media.hooks';
+import { mediaFrame } from '@/features/feed/media-frame';
+import { mediaThumbnailUrl } from '@/services/api/contracts';
+import { PostActionButton } from '@/components/ui/PostActionButton';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { Icon } from '@/components/ui/Icon';
@@ -39,6 +44,14 @@ const { width } = Dimensions.get('window');
 const TICKETS_PER_PERSON = 10;
 
 export default function EventDetailScreen() {
+  /**
+   * T2-D 4.3. La hauteur visible borne le cadre d'une vidéo de couverture
+   * (75 %, règle R-a3), et le focus décide si elle a le droit de jouer :
+   * c'est la même garde que le fil, le contrôleur unique de CP 1.
+   */
+  const { height: windowHeight } = useWindowDimensions();
+  const coverActive = useIsFocused();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const colors = useThemeStore((state) => state.colors);
@@ -287,7 +300,24 @@ export default function EventDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Hero Image with Date Badge */}
         <View className="relative">
-          {event.cover_image_url ? <Image source={{ uri: event.cover_image_url }} style={{ width, height: 280 }} contentFit="cover" /> : <View style={{ width, height: 280, backgroundColor: colors.elevated }} className="items-center justify-center"><Ionicons name="calendar-outline" size={52} color={colors.textMuted} /></View>}
+          {/*
+            T2-D 4.2 et 4.3. La couverture peut être une VIDÉO.
+
+            `cover_image_url` est l'adresse du CONTENU : pour une vidéo, c'est le
+            fichier entier, qu'un composant image ne sait pas rendre -- la page
+            affichait donc un rectangle vide. La couverture passe maintenant par
+            `EventCover`, qui lit le média auprès de media-service : une vidéo s'y
+            lit au ratio réel avec sa miniature en affiche, une image reste une
+            image.
+          */}
+          {event.cover_media_id || event.cover_image_url
+            ? <EventCover
+                mediaId={event.cover_media_id ?? null}
+                fallbackUri={event.cover_image_url}
+                width={width}
+                visibleHeight={windowHeight}
+                isActive={coverActive}
+              /> : <View style={{ width, height: 280, backgroundColor: colors.elevated }} className="items-center justify-center"><Ionicons name="calendar-outline" size={52} color={colors.textMuted} /></View>}
           {/* Date Badge */}
           <View className="absolute top-4 left-4 bg-[#EF4444] rounded-2xl items-center justify-center px-3 py-2">
             <Text className="text-2xl font-bold text-white">
@@ -339,7 +369,16 @@ export default function EventDetailScreen() {
           {event.proposed_place_status === 'PENDING' ? <Text className="mb-3 text-xs" style={{ color: colors.textMuted }}>
             Ce lieu est en cours de verification par YeYamo.
           </Text> : null}
-          {outingRouteHref ? <TouchableOpacity onPress={() => router.push(outingRouteHref)} className="mb-4 min-h-12 flex-row items-center justify-center rounded-xl border px-4 py-3" style={{ backgroundColor: colors.card, borderColor: colors.border }} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Voir le trajet vers cette sortie"><Ionicons name="navigate-outline" size={18} color={colors.text} /><Text className="ml-2 text-sm font-extrabold" style={{ color: colors.text }}>Voir le trajet</Text></TouchableOpacity> : null}
+          {/* T2-D 2.1. Action secondaire : contour neutre, et le bouton partagé.
+              Il faisait 48 de haut, soit la même présence que la billetterie. */}
+          {outingRouteHref ? <PostActionButton
+            className="mb-4"
+            variant="secondary"
+            label="Voir le trajet"
+            accessibilityLabel="Voir le trajet vers cette sortie"
+            icon="navigation"
+            onPress={() => router.push(outingRouteHref)}
+          /> : null}
           {!eventPlace && event.latitude != null && event.longitude != null ? <View className="mb-4 overflow-hidden" style={{ height: 160, borderRadius: 12, borderWidth: 1, borderColor: colors.border }}>
             <NativeMap
               provider={PROVIDER_GOOGLE}
@@ -462,7 +501,24 @@ export default function EventDetailScreen() {
                 mais grise et desactive -- le groupe a existe, et le dire est plus
                 juste que de le faire disparaitre. Sa fermeture automatique
                 releve de T2-E. */}
-            {outingGroup.isSuccess ? <TouchableOpacity onPress={() => void openOutingGroup()} disabled={resolveOutingGroup.isPending || closed} className="min-h-13 flex-row items-center justify-center rounded-xl px-4 py-3.5" style={{ backgroundColor: colors.primary, opacity: resolveOutingGroup.isPending || closed ? 0.5 : 1 }} accessibilityRole="button" accessibilityState={{ disabled: closed }} accessibilityLabel="Accéder au groupe de cette sortie"><Ionicons name="people-outline" size={21} color="#FFFFFF" /><Text className="ml-2 text-base font-bold text-white">Accéder au groupe</Text><Ionicons name="chevron-forward" size={20} color="#FFFFFF" /></TouchableOpacity> : null}
+            {/* T2-D 2.1. Le bouton partagé. « Accéder au groupe » n'est pas
+                l'action principale de cette page -- c'est la billetterie -- et il
+                faisait pourtant 52 de haut sur toute la largeur. Il reste
+                VISIBLE et désactivé une fois la sortie terminée (T2-C 5.3) :
+                le composant atténue sans faire disparaître. */}
+            {outingGroup.isSuccess ? <PostActionButton
+              /* T2-D 3.0. Seul enfant de son conteneur : `my-1` lui donne les 4
+                 points de marge dont le debord vertical a besoin pour rester
+                 DANS le cadre du parent, faute de quoi Android perd l'appui. */
+              className="my-1"
+              label="Accéder au groupe"
+              accessibilityLabel="Accéder au groupe de cette sortie"
+              icon="users"
+              trailingIcon="chevron-right"
+              disabled={closed}
+              isLoading={resolveOutingGroup.isPending}
+              onPress={() => void openOutingGroup()}
+            /> : null}
             {/*
               T2-C 1.2. Le message disait « Votre participation est confirmée. Le
               groupe sera accessible dès sa préparation terminée. » QUELLE QUE SOIT
@@ -493,9 +549,15 @@ export default function EventDetailScreen() {
                 <TicketingMetric label="Types" value={String(ticketing.tickets.filter((ticket) => ticket.available).length)} />
                 <TicketingMetric label="Places restantes" value={ticketing.tickets.reduce((total, ticket) => total + (ticket.available ? ticket.remaining : 0), 0).toLocaleString('fr-FR')} />
               </View>
-              <TouchableOpacity onPress={() => router.push(`/(events)/${id}/tickets` as Href)} className="items-center rounded-xl bg-[#EF4444] py-3.5">
-                <Text className="text-base font-bold text-white">Acheter un billet</Text>
-              </TouchableOpacity>
+              {/* T2-D 2.2. L'action PRINCIPALE d'une page de détail garde sa
+                  pleine largeur, mais dans la même famille visuelle que les
+                  boutons compacts : même rayon, même fond plat, même texte. */}
+              <PostActionButton
+                label="Acheter un billet"
+                icon="credit-card"
+                fullWidth
+                onPress={() => router.push(`/(events)/${id}/tickets` as Href)}
+              />
             </View>
           ) : null}
 
@@ -520,9 +582,12 @@ export default function EventDetailScreen() {
                     onPress={() => router.push(`/(events)/${similarEvent.id}`)}
                     className="mr-3"
                   >
-                    {similarEvent.cover_image_url ? (
+                    {/* T2-D 4.2. La VIGNETTE, pas le contenu : pour une
+                        couverture vidéo, le contenu est le fichier entier, et une
+                        carte afficherait un rectangle vide. */}
+                    {similarEvent.cover_media_id || similarEvent.cover_image_url ? (
                       <Image
-                        source={{ uri: similarEvent.cover_image_url }}
+                        source={{ uri: similarEvent.cover_media_id ? mediaThumbnailUrl(similarEvent.cover_media_id) : similarEvent.cover_image_url! }}
                         style={{ width: 160, height: 120 }}
                         className="rounded-xl mb-2"
                         contentFit="cover"
@@ -622,4 +687,86 @@ function TicketingMetric({ label, value }: { label: string; value: string }) {
       <Text className="mt-1 text-xs font-bold" style={{ color: colors.text }}>{value}</Text>
     </View>
   );
+}
+
+/**
+ * La couverture d'un événement : une image, ou une vidéo (T2-D 4.2 et 4.3).
+ *
+ * <p><strong>Pourquoi elle demande le média.</strong> L'événement ne porte que
+ * l'identifiant de sa couverture ; sa nature, ses dimensions et l'état de sa
+ * vignette appartiennent à media-service. Une requête, gardée une heure : ces
+ * trois valeurs ne changent jamais pour un média donné.</p>
+ *
+ * <p><strong>Une vidéo se lit ici.</strong> Par {@code MediaCarousel}, donc par
+ * le contrôleur unique de CP 1 : la lecture s'arrête quand on quitte l'écran,
+ * quand l'application passe en arrière-plan, et dès qu'un autre lecteur réclame
+ * la lecture. La miniature sert d'affiche avant la première image.</p>
+ *
+ * <p><strong>Ce qui s'affiche pendant que la vignette se prépare.</strong> Rien
+ * de cassé : la vidéo elle-même est déjà lisible, et c'est elle qu'on montre.
+ * C'est la raison pour laquelle le serveur n'exige pas une vignette prête pour
+ * accepter la vidéo (voir {@code MediaOwnershipClient}).</p>
+ */
+function EventCover({ mediaId, fallbackUri, width: coverWidth, visibleHeight, isActive }: {
+  mediaId: string | null;
+  fallbackUri: string | null;
+  width: number;
+  visibleHeight: number;
+  isActive: boolean;
+}) {
+  const colors = useThemeStore((state) => state.colors);
+  const media = useMediaAttachment(mediaId);
+  const attachment = media.data;
+  const isVideo = attachment?.type === 'video';
+
+  const frame = useMemo(
+    () => mediaFrame({
+      width: attachment?.width,
+      height: attachment?.height,
+      frameWidth: coverWidth,
+      visibleHeight,
+    }),
+    [attachment?.height, attachment?.width, coverWidth, visibleHeight],
+  );
+
+  if (isVideo && attachment) {
+    return (
+      <MediaCarousel
+        items={[{
+          id: String(attachment.id),
+          type: 'video',
+          url: attachment.url,
+          thumbnailUrl: attachment.thumbnail_url,
+        }]}
+        width={coverWidth}
+        height={frame.height}
+        contentFit={frame.contain ? 'contain' : 'cover'}
+        isActive={isActive}
+      />
+    );
+  }
+
+  /*
+   * Une image, ou un média dont on ne connaît pas encore la nature.
+   *
+   * La hauteur HISTORIQUE de 280 est conservée : la règle de ratio vaut pour le
+   * fil et le détail d'une publication ; la couverture d'un événement est un
+   * bandeau, et le cahier ne demande pas de la changer.
+   *
+   * Tant que le média n'est pas connu, c'est la VIGNETTE qu'on affiche et non
+   * `cover_image_url` : cette dernière est l'adresse du contenu, donc le fichier
+   * entier pour une vidéo -- un composant image y montrerait un cassé le temps
+   * de la requête. La vignette, elle, est une image dans les deux cas.
+   */
+  const uri = attachment?.thumbnail_url
+    ?? attachment?.url
+    ?? (mediaId ? mediaThumbnailUrl(mediaId) : fallbackUri);
+  if (!uri) {
+    return (
+      <View style={{ width: coverWidth, height: 280, backgroundColor: colors.elevated }} className="items-center justify-center">
+        <Ionicons name="calendar-outline" size={52} color={colors.textMuted} />
+      </View>
+    );
+  }
+  return <Image source={{ uri }} style={{ width: coverWidth, height: 280 }} contentFit="cover" />;
 }
