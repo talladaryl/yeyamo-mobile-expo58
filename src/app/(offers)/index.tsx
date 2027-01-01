@@ -8,14 +8,27 @@ import { useThemeStore } from '@/features/theme/theme.store';
 import { usePublicOffers } from '@/features/offers/useOffers';
 import { OfferCard } from '@/components/offers/OfferCard';
 import type { OfferKind } from '@/features/offers/offers.types';
+import { useT, useAppLanguage } from '@/features/language/useT';
 
-const FILTERS: { label: string; kind: OfferKind | null }[] = [
-  { label: 'Tout', kind: null },
-  { label: 'Activités', kind: 'ACTIVITY' },
-  { label: 'Tables', kind: 'TABLE' },
-];
+/*
+ * T2c. La liste etait une CONSTANTE de module : ses libelles etaient figes a la
+ * langue de la compilation. Elle devient une fabrique, et le `kind` -- la valeur
+ * envoyee au serveur -- ne bouge pas.
+ */
+type Traducteur = (key: string, values?: Record<string, string | number>) => string;
+
+function filters(t: Traducteur): { label: string; kind: OfferKind | null }[] {
+  return [
+    { label: t('offers.filterAll'), kind: null },
+    { label: t('offers.activities'), kind: 'ACTIVITY' },
+    { label: t('offers.filterTables'), kind: 'TABLE' },
+  ];
+}
 
 export default function PublicOffersScreen() {
+  const t = useT();
+  const language = useAppLanguage();
+  const FILTERS = filters(t);
   const router = useRouter();
   const colors = useThemeStore((state) => state.colors);
   const [kind, setKind] = useState<OfferKind | null>(null);
@@ -35,9 +48,9 @@ export default function PublicOffersScreen() {
           <Icon name="arrow-back" size={22} color={colors.text} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-xl font-extrabold" style={{ color: colors.text }}>À réserver</Text>
+          <Text className="text-xl font-extrabold" style={{ color: colors.text }}>{t('offers.toBook')}</Text>
           <Text className="text-xs" style={{ color: colors.textSecondary }}>
-            Activités et tables, créneau par créneau
+            {t('offers.toBookSubtitle')}
           </Text>
         </View>
       </View>
@@ -75,13 +88,13 @@ export default function PublicOffersScreen() {
       ) : query.isError ? (
         <ErrorState
           title="Offres indisponibles"
-          message="Les offres n’ont pas pu être chargées. Réessayez dans un instant."
+          message={t('offers.loadFailed')}
           retry={() => void query.refetch()}
         />
       ) : offers.length === 0 ? (
         <EmptyState
-          title="Aucune offre pour le moment"
-          message="Les activités et les tables réservables apparaîtront ici."
+          title={t('offers.empty')}
+          message={t('offers.emptyBody')}
           icon={<Icon name="calendar-outline" size={60} color={colors.textMuted} />}
         />
       ) : (

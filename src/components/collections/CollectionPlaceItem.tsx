@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { CollectionPlace } from '@/features/collections/types';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useAppLanguage } from '@/features/language/useT';
+import { useT, useAppLanguage } from '@/features/language/useT';
 import { categoryLabel } from '@/features/places/place-cover';
 
 interface CollectionPlaceItemProps {
@@ -13,6 +13,7 @@ interface CollectionPlaceItemProps {
 }
 
 export function CollectionPlaceItem({ place, onPress, onTogglePriority }: CollectionPlaceItemProps) {
+  const t = useT();
   const colors = useThemeStore((state) => state.colors);
   const language = useAppLanguage();
   return (
@@ -45,7 +46,7 @@ export function CollectionPlaceItem({ place, onPress, onTogglePriority }: Collec
             {place.rating.toFixed(1)}
           </Text>
           <Text className="text-sm ml-1" style={{ color: colors.textSecondary }}>
-            ({place.reviews_count} avis)
+            ({t('places.reviewsCount', { count: place.reviews_count })})
           </Text>
         </View>
 

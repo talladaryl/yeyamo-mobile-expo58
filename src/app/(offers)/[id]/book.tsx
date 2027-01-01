@@ -16,6 +16,7 @@ import ENV from '@/config/env';
 import { conditionsSentence } from '@/features/offers/cancellation';
 import { formatDoualaDateTime, formatDoualaTime, formatPrice } from '@/features/partner-shared/douala-time';
 import type { MyBooking } from '@/features/offers/offers.types';
+import { useT, useAppLanguage } from '@/features/language/useT';
 
 /** Les états depuis lesquels le paiement ne bougera plus. */
 const SETTLED = ['CONFIRMED', 'CANCELLED', 'COMPLETED', 'CHECKED_IN', 'NO_SHOW', 'CANCELLED_LATE'];
@@ -24,6 +25,8 @@ const SETTLED = ['CONFIRMED', 'CANCELLED', 'COMPLETED', 'CHECKED_IN', 'NO_SHOW',
 const POLL_LIMIT_MS = 2 * 60 * 1000;
 
 export default function BookOfferScreen() {
+  const t = useT();
+  const language = useAppLanguage();
   const params = useLocalSearchParams<{ id?: string; slotId?: string; partySize?: string }>();
   const offerId = Array.isArray(params.id) ? params.id[0] ?? '' : params.id ?? '';
   const slotId = Array.isArray(params.slotId) ? params.slotId[0] ?? '' : params.slotId ?? '';
@@ -70,7 +73,7 @@ export default function BookOfferScreen() {
       <SafeScreen>
         <ErrorState
           title="Offre indisponible"
-          message="Cette offre n’a pas pu être chargée. Réessayez dans un instant."
+          message={t('offers.oneLoadFailed')}
           retry={() => void query.refetch()}
         />
       </SafeScreen>
@@ -153,7 +156,7 @@ export default function BookOfferScreen() {
         >
           <Icon name="arrow-back" size={22} color={colors.text} />
         </TouchableOpacity>
-        <Text className="text-lg font-extrabold" style={{ color: colors.text }}>Récapitulatif</Text>
+        <Text className="text-lg font-extrabold" style={{ color: colors.text }}>{t('offers.summary')}</Text>
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
@@ -167,27 +170,27 @@ export default function BookOfferScreen() {
           ) : null}
           <View className="mt-3 gap-2">
             <Line
-              label="Créneau"
+              label={t('offers.slot')}
               value={slot
                 ? `${formatDoualaDateTime(slot.startsAt)} → ${formatDoualaTime(slot.endsAt)}`
-                : 'Créneau introuvable'}
+                : t('offers.slotNotFound')}
             />
             <Line label={table ? 'Couverts' : 'Personnes'} value={String(partySize)} />
             <Line
-              label={free ? 'À payer' : table ? 'Acompte' : 'À payer'}
+              label={free ? t('offers.toPay') : table ? 'Acompte' : t('offers.toPay')}
               value={free ? 'Gratuit' : formatPrice(due)}
             />
           </View>
           {table && !free ? (
             <Text className="mt-2 text-xs" style={{ color: colors.textMuted }}>
-              L’acompte est déduit de votre note ; le solde se règle sur place.
+              {t('offers.depositNotice')}
             </Text>
           ) : null}
         </View>
 
         {!slot ? (
           <Text className="mt-4 text-sm" style={{ color: colors.danger }}>
-            Ce créneau n’est plus proposé. Revenez à l’offre pour en choisir un autre.
+            {t('offers.slotGone')}
           </Text>
         ) : null}
 
@@ -195,7 +198,7 @@ export default function BookOfferScreen() {
           className="mt-4 p-4"
           style={{ borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
         >
-          <Text className="text-sm font-bold" style={{ color: colors.text }}>Conditions d’annulation</Text>
+          <Text className="text-sm font-bold" style={{ color: colors.text }}>{t('offers.cancellationTerms')}</Text>
           <Text className="mt-1.5 text-xs leading-5" style={{ color: colors.textSecondary }}>
             {conditionsSentence({
               kind: offer.kind,
@@ -229,7 +232,7 @@ export default function BookOfferScreen() {
                 {accepted ? <Icon library="feather" name="check" size={14} color="#FFFFFF" /> : null}
               </View>
               <Text className="ml-3 flex-1 text-xs" style={{ color: colors.text }}>
-                J’ai lu et j’accepte ces conditions d’annulation.
+                {t('offers.acceptTerms')}
               </Text>
             </TouchableOpacity>
           ) : null}
@@ -241,14 +244,14 @@ export default function BookOfferScreen() {
               amount={due}
               currency={offer.currency}
               itemLabel={offer.title}
-              submitLabel="Payer et réserver"
+              submitLabel={t('offers.payAndBook')}
               isSubmitting={book.isPending}
               disabled={!accepted}
               onSubmit={submit}
             />
             {!accepted ? (
               <Text className="mt-2 text-xs" style={{ color: colors.textMuted }}>
-                Cochez les conditions d’annulation pour continuer.
+                {t('offers.tickTermsFirst')}
               </Text>
             ) : null}
           </View>
@@ -265,7 +268,7 @@ export default function BookOfferScreen() {
 
         {!bookingId && slot && free ? (
           <View className="mt-5">
-            <Button label="Réserver" isLoading={book.isPending} onPress={() => void submit()} />
+            <Button label={t('offers.book')} isLoading={book.isPending} onPress={() => void submit()} />
           </View>
         ) : null}
 
@@ -273,7 +276,7 @@ export default function BookOfferScreen() {
           <View className="mt-4 p-3.5" style={{ borderRadius: 12, backgroundColor: colors.dangerSoft }}>
             <Text className="text-sm" style={{ color: colors.danger }}>{failure}</Text>
             <View className="mt-3">
-              <Button label="Réessayer" variant="outline" onPress={retry} />
+              <Button label={t('common.retry')} variant="outline" onPress={retry} />
             </View>
           </View>
         ) : null}
@@ -282,7 +285,7 @@ export default function BookOfferScreen() {
           <Status
             color="#F59E0B"
             title="Paiement en attente"
-            detail="Confirmez le paiement sur votre téléphone. Nous vérifions son statut toutes les cinq secondes."
+            detail={t('offers.confirmOnPhone')}
           />
         ) : null}
 
@@ -291,11 +294,11 @@ export default function BookOfferScreen() {
             <Status
               color={colors.primary}
               title="Confirmation trop longue"
-              detail="Le paiement n’est pas encore confirmé. Ne payez pas une seconde fois : vérifiez votre réservation dans un instant."
+              detail={t('offers.paymentPending')}
             />
             <View className="mt-3">
               <Button
-                label="Voir mes réservations"
+                label={t('offers.seeMyBookings')}
                 variant="outline"
                 onPress={() => router.replace('/(profile)/reservations')}
               />
@@ -305,9 +308,9 @@ export default function BookOfferScreen() {
 
         {failed ? (
           <View>
-            <Status color={colors.danger} title="Paiement échoué" detail="Aucune réservation n’a été confirmée." />
+            <Status color={colors.danger} title={t('offers.paymentFailed')} detail={t('offers.noBookingConfirmed')} />
             <View className="mt-3">
-              <Button label="Réessayer" onPress={retry} />
+              <Button label={t('common.retry')} onPress={retry} />
             </View>
           </View>
         ) : null}
@@ -333,20 +336,20 @@ export default function BookOfferScreen() {
             <View className="items-center">
               <Icon library="feather" name="check-circle" size={34} color="#22C55E" />
             </View>
-            <Text className="mt-3 text-center text-xl font-extrabold" style={{ color: colors.text }}>Réservation confirmée</Text>
+            <Text className="mt-3 text-center text-xl font-extrabold" style={{ color: colors.text }}>{t('offers.bookingConfirmed')}</Text>
             {booking ? (
               <View className="mt-4 gap-2">
                 <Line label="Offre" value={offer.title} />
                 {slot ? <Line label="Date" value={`${formatDoualaDateTime(slot.startsAt)} → ${formatDoualaTime(slot.endsAt)}`} /> : null}
-                <Line label="Quantité" value={String(partySize)} />
+                <Line label={t('offers.quantity')} value={String(partySize)} />
                 {/* Règle de CP : les paiements sont fermés, donc une offre payante
                     se règle sur place. Une offre réellement gratuite ne dit rien. */}
-                {payableOnSite > 0 ? <Line label="Montant à régler sur place" value={formatPrice(payableOnSite)} /> : null}
-                <Line label="Référence" value={booking.reference} />
+                {payableOnSite > 0 ? <Line label={t('offers.amountOnSite')} value={formatPrice(payableOnSite)} /> : null}
+                <Line label={t('offers.reference')} value={booking.reference} />
               </View>
             ) : null}
             <View className="mt-5 gap-3">
-              <Button label="Voir mes réservations" onPress={() => router.replace('/(profile)/reservations')} />
+              <Button label={t('offers.seeMyBookings')} onPress={() => router.replace('/(profile)/reservations')} />
               <Button label="Fermer" variant="secondary" onPress={() => router.back()} />
             </View>
           </View>

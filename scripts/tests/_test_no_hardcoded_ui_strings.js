@@ -206,6 +206,13 @@ const NOEUD_MIXTE = /\}\s*\)?\s*([a-zA-ZÀ-ÿ][a-zA-ZÀ-ÿ0-9 '’\u2011-\u2014,
  */
 const NOEUD_ADMIS = /^(?:[a-z]{1,2}|min|km|kg|ml|cm|FCFA|px|OK|[\u00d7\u00b7\u2022\u2013\u2014+\-/%:,.]+)$/;
 
+/*
+ * Les mots-clés de JavaScript ne sont pas du texte d'interface. Le motif mixte
+ * les capturait dans les fichiers écrits en une seule ligne -- `} return <` ressemble
+ * de loin à un nœud de texte.
+ */
+const MOT_CLE_JS = /^(?:return|null|true|false|else|const|let|var|await|new|typeof|void|default|break|case|if|for|while|function|export|import)$/;
+
 scenario('Dans un périmètre clos, AUCUN texte littéral en JSX', (check) => {
   for (const cible of CLOS_STRICT) {
     const coupables = [];
@@ -220,7 +227,7 @@ scenario('Dans un périmètre clos, AUCUN texte littéral en JSX', (check) => {
         .join('\n');
       for (const m of [...source.matchAll(NOEUD_JSX), ...source.matchAll(NOEUD_MIXTE)]) {
         const texte = m[1].trim();
-        if (!texte || NOEUD_ADMIS.test(texte)) continue;
+        if (!texte || NOEUD_ADMIS.test(texte) || MOT_CLE_JS.test(texte)) continue;
         // Un document HTML n'affiche aucun texte d'interface.
         if (/<!doctype|<html\b|<style>|<meta\b/i.test(texte)) continue;
         coupables.push(`${relative} « ${texte} »`);

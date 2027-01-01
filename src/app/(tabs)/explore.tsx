@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused, useRouter } from 'expo-router';
@@ -11,6 +11,7 @@ import { TrendingPlaceCard } from '@/components/explore/TrendingPlaceCard';
 import { DiscoveryTrendCard } from '@/components/explore/DiscoveryTrendCard';
 import { CardMediaStrip } from '@/components/explore/CardMediaStrip';
 import { useScrollState, VisibleArea } from '@/features/explore/VisibleArea';
+import { useFabMasque, FAB_TRANSLATION, FAB_DUREE_MS } from '@/features/explore/fab-visibility';
 import { ExploreQuickFilters } from '@/components/explore/ExploreQuickFilters';
 import { useCategories, useRegions, useTrendingPlaces } from '@/features/explore/useExplore';
 import type { Region } from '@/features/explore/types';
@@ -173,6 +174,21 @@ export default function ExploreHomeScreen() {
   const isFocused = useIsFocused();
   const scrollState = useScrollState(isFocused);
   const ScrollStateProvider = scrollState.Provider;
+
+  /*
+   * T2b.1 (b). La translation suit l'etat, et rien d'autre. `useNativeDriver`
+   * est possible parce qu'on anime un `transform` : l'animation tourne hors du
+   * fil JavaScript, donc elle ne saccade pas pendant le defilement.
+   */
+  const fabMasque = useFabMasque(scrollState.value.scrollY, scrollState.value.isScrolling);
+  const fabTranslation = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(fabTranslation, {
+      toValue: fabMasque ? FAB_TRANSLATION : 0,
+      duration: FAB_DUREE_MS,
+      useNativeDriver: true,
+    }).start();
+  }, [fabMasque, fabTranslation]);
 
   const nearbyPlacesQuery = useNearbyPlacesWidening(location.location, localRadiusKm);
   const cityPlacesQuery = usePlacesInCity(location.location ? null : profileCityId);
@@ -764,10 +780,25 @@ export default function ExploreHomeScreen() {
       </ScrollView>
       </ScrollStateProvider>
 
+      {/*
+        * T2b.1 (b). Le bouton S'EFFACE en descendant et REVIENT en remontant ou
+        * à l'arrêt, par une translation courte. Pas de fondu, pas d'ombre
+        * nouvelle : la règle du design plat vaut aussi pour une animation. La
+        * décision vient de `faudraitMasquer`, une fonction pure que le harnais
+        * conduit avec une suite de positions.
+        */}
+      <Animated.View
+        pointerEvents={fabMasque ? 'none' : 'auto'}
+        className="absolute right-5"
+        style={{
+          bottom: tabBarHeight + FAB_BOTTOM_GAP,
+          transform: [{ translateY: fabTranslation }],
+        }}
+      >
       <TouchableOpacity
         onPress={() => setIsCreateMenuOpen(true)}
         activeOpacity={0.85}
-        className="absolute right-5 items-center justify-center rounded-full"
+        className="items-center justify-center rounded-full"
         /*
          * P1 f. Le bouton RESTE, et ce n'est pas un doublon du « + » de la barre.
          *
@@ -782,7 +813,6 @@ export default function ExploreHomeScreen() {
          * s'arrêter dessous.</p>
          */
         style={{
-          bottom: tabBarHeight + FAB_BOTTOM_GAP,
           height: FAB_SIZE,
           width: FAB_SIZE,
           backgroundColor: '#DC2626',
@@ -794,8 +824,18 @@ export default function ExploreHomeScreen() {
         accessibilityRole="button"
         accessibilityLabel={t('explore.home.createInExplore')}
       >
-        <Icon name="add" size={30} color="#FFFFFF" />
+        {/*
+          * T2b.1 (a). L'icône n'est plus un « + » : elle était celle de la barre
+          * d'onglets, et les deux boutons se ressemblaient alors qu'ils ouvrent
+          * des choses différentes. `map-marker-plus` est une épingle de carte
+          * portant un plus -- le glyphe que Lucide nomme MapPinPlus. Lucide
+          * n'est pas installé, et l'installer violerait la règle « aucune
+          * nouvelle dépendance » : c'est MaterialCommunityIcons, déjà présent,
+          * qui porte le même dessin.
+          */}
+        <Icon library="material-community" name="map-marker-plus" size={28} color="#FFFFFF" />
       </TouchableOpacity>
+      </Animated.View>
 
       <ExploreCreateMenu
         visible={isCreateMenuOpen}

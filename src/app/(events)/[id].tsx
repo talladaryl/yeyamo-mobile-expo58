@@ -127,7 +127,7 @@ export default function EventDetailScreen() {
    * par le serveur ; a defaut, `end_date`.</p>
    */
   const closedSince = closed
-    ? `${activityKind === 'OUTING' ? 'Sortie terminée' : 'Événement fermé'} depuis le ${formatDoualaDay(event?.closed_at ?? event?.end_date)}`
+    ? t('events.closedSince', { what: activityKind === 'OUTING' ? t('events.outingClosed') : t('events.eventClosed'), date: formatDoualaDay(event?.closed_at ?? event?.end_date) })
     : null;
   /*
    * T2-C, decision de Daryl : un EVENEMENT n'a PAS de groupe de discussion en V1.
@@ -201,7 +201,7 @@ export default function EventDetailScreen() {
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center" style={{ backgroundColor: colors.background }}>
-        <LoadingState label="Chargement de la sortie…" />
+        <LoadingState label={t('events.loadingOuting')} />
       </View>
     );
   }
@@ -217,19 +217,19 @@ export default function EventDetailScreen() {
     const isMissing = error?.status === 404;
     const state = isPrivate
       ? {
-          title: 'Sortie sur invitation',
-          message: 'Seuls l’organisateur et les participants inscrits peuvent voir cette sortie.',
+          title: t('events.inviteOnly'),
+          message: t('events.inviteOnlyBody'),
           retry: undefined,
         }
       : isMissing
         ? {
             title: 'Sortie introuvable',
-            message: 'Cette sortie n’existe plus ou a été supprimée.',
+            message: t('events.outingGone'),
             retry: undefined,
           }
         : {
             title: 'Sortie indisponible',
-            message: 'Les informations de cette sortie n’ont pas pu être récupérées.',
+            message: t('events.outingLoadFailed'),
             retry: () => void eventQuery.refetch(),
           };
     return <View className="flex-1" style={{ backgroundColor: colors.background }}><ErrorState title={state.title} message={state.message} retry={state.retry} /></View>;
@@ -254,7 +254,7 @@ export default function EventDetailScreen() {
       return;
     }
     registration.mutate(event.is_participating, {
-      onError: (error) => Alert.alert('Participation impossible', error instanceof Error ? error.message : 'Réessayez plus tard.'),
+      onError: (error) => Alert.alert('Participation impossible', error instanceof Error ? error.message : t('places.tryLater')),
     });
   };
   const openOutingGroup = async () => {
@@ -383,7 +383,7 @@ export default function EventDetailScreen() {
             </Text>
           </View> : null}
           {event.proposed_place_status === 'PENDING' ? <Text className="mb-3 text-xs" style={{ color: colors.textMuted }}>
-            Ce lieu est en cours de verification par YeYamo.
+            {t('events.placeBeingVerified')}
           </Text> : null}
           {/* T2-D 2.1. Action secondaire : contour neutre, et le bouton partagé.
               Il faisait 48 de haut, soit la même présence que la billetterie. */}
@@ -512,7 +512,7 @@ export default function EventDetailScreen() {
             billetterie. Le bloc d'informations de la billetterie, lui, reste.
           */}
           {activityKind === 'OUTING' && event.is_participating ? <View className="mb-5">
-            {outingGroup.isLoading ? <View className="flex-row items-center rounded-xl border px-4 py-3" style={{ backgroundColor: colors.card, borderColor: colors.border }}><ActivityIndicator size="small" color={colors.primary} /><Text className="ml-3 flex-1 text-sm" style={{ color: colors.textSecondary }}>Préparation de votre groupe de sortie…</Text></View> : null}
+            {outingGroup.isLoading ? <View className="flex-row items-center rounded-xl border px-4 py-3" style={{ backgroundColor: colors.card, borderColor: colors.border }}><ActivityIndicator size="small" color={colors.primary} /><Text className="ml-3 flex-1 text-sm" style={{ color: colors.textSecondary }}>{t('events.preparingGroup')}</Text></View> : null}
             {/* T2-C 5.3 : une fois la sortie terminee, le bouton reste VISIBLE
                 mais grise et desactive -- le groupe a existe, et le dire est plus
                 juste que de le faire disparaitre. Sa fermeture automatique
@@ -527,8 +527,8 @@ export default function EventDetailScreen() {
                  points de marge dont le debord vertical a besoin pour rester
                  DANS le cadre du parent, faute de quoi Android perd l'appui. */
               className="my-1"
-              label="Accéder au groupe"
-              accessibilityLabel="Accéder au groupe de cette sortie"
+              label={t('events.openGroup')}
+              accessibilityLabel={t('events.openGroupLabel')}
               icon="users"
               trailingIcon="chevron-right"
               disabled={closed}
@@ -543,10 +543,10 @@ export default function EventDetailScreen() {
               réessayer ne change rien. Les trois causes sont maintenant distinctes.
             */}
             {outingGroup.isError ? <View className="rounded-xl border px-4 py-3" style={{ backgroundColor: colors.card, borderColor: colors.border }}><Text className="text-sm" style={{ color: colors.textSecondary }}>{outingGroupRefusal === 'not-member'
-              ? 'Rejoignez la sortie pour accéder au groupe.'
+              ? t('events.joinToOpenGroup')
               : outingGroupRefusal === 'unavailable'
-                ? 'Le groupe de cette sortie est momentanément indisponible.'
-                : 'Votre participation est confirmée. Le groupe sera accessible dès sa préparation terminée.'}</Text>{outingGroupRefusal === 'not-member' ? null : <TouchableOpacity onPress={() => void outingGroup.refetch()} className="mt-2 min-h-10 self-start justify-center" accessibilityRole="button" accessibilityLabel="Réessayer de charger le groupe"><Text className="font-bold" style={{ color: colors.primary }}>Réessayer</Text></TouchableOpacity>}</View> : null}
+                ? t('events.groupUnavailable')
+                : t('events.groupBeingPrepared')}</Text>{outingGroupRefusal === 'not-member' ? null : <TouchableOpacity onPress={() => void outingGroup.refetch()} className="mt-2 min-h-10 self-start justify-center" accessibilityRole="button" accessibilityLabel={t('events.retryGroup')}><Text className="font-bold" style={{ color: colors.primary }}>{t('common.retry')}</Text></TouchableOpacity>}</View> : null}
           </View> : null}
 
           {/*
@@ -578,12 +578,12 @@ export default function EventDetailScreen() {
                   <Ionicons name="ticket-outline" size={21} color={colors.primary} />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-base font-bold" style={{ color: colors.text }}>Billets disponibles</Text>
-                  <Text className="mt-0.5 text-xs" style={{ color: colors.textSecondary }}>Achat distinct de votre participation sociale</Text>
+                  <Text className="text-base font-bold" style={{ color: colors.text }}>{t('events.availableTickets')}</Text>
+                  <Text className="mt-0.5 text-xs" style={{ color: colors.textSecondary }}>{t('events.ticketsSeparate')}</Text>
                 </View>
               </View>
               <View className="my-4 flex-row justify-between">
-                <TicketingMetric label="À partir de" value={formatPrice(Math.min(...ticketing.tickets.filter((ticket) => ticket.available).map((ticket) => ticket.price)))} />
+                <TicketingMetric label={t('events.fromPrice')} value={formatPrice(Math.min(...ticketing.tickets.filter((ticket) => ticket.available).map((ticket) => ticket.price)))} />
                 <TicketingMetric label="Types" value={String(ticketing.tickets.filter((ticket) => ticket.available).length)} />
                 <TicketingMetric label="Places restantes" value={ticketing.tickets.reduce((total, ticket) => total + (ticket.available ? ticket.remaining : 0), 0).toLocaleString('fr-FR')} />
               </View>
@@ -591,7 +591,7 @@ export default function EventDetailScreen() {
                   pleine largeur, mais dans la même famille visuelle que les
                   boutons compacts : même rayon, même fond plat, même texte. */}
               <PostActionButton
-                label="Acheter un billet"
+                label={t('events.buyTicket')}
                 icon="credit-card"
                 fullWidth
                 onPress={() => router.push(`/(events)/${id}/tickets` as Href)}
@@ -599,14 +599,14 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
-          <View className="mb-5"><View className="mb-2 flex-row items-center justify-between"><Text className="text-lg font-bold" style={{ color: colors.text }}>Avis vérifiés</Text><TouchableOpacity onPress={() => setReviewComposerOpen(true)}><Text className="font-semibold" style={{ color: colors.primary }}>Laisser un avis</Text></TouchableOpacity></View><Text className="text-sm" style={{ color: colors.textSecondary }}>{verifiedReviews.aggregate.data?.averageRating?.toFixed(1) ?? '—'} · {verifiedReviews.aggregate.data?.count ?? 0} avis</Text>{verifiedReviews.reviews.data?.content.map((review) => <View key={review.id} className="mt-3 rounded-xl border p-3" style={{ borderColor: colors.border, backgroundColor: colors.card }}><Text className="font-semibold" style={{ color: colors.text }}>Utilisateur vérifié · {review.rating}/5</Text>{review.comment ? <Text className="mt-1 text-sm" style={{ color: colors.textSecondary }}>{review.comment}</Text> : null}<TouchableOpacity onPress={() => void reviewsApi.report(review.id).then(() => Alert.alert('Signalement envoyé', 'Cet avis a été transmis à la modération.')).catch((error) => Alert.alert('Signalement impossible', error instanceof Error ? error.message : 'Réessayez plus tard.'))} className="mt-2 self-start"><Text className="text-xs font-semibold text-[#EF4444]">Signaler</Text></TouchableOpacity></View>)}</View>
+          <View className="mb-5"><View className="mb-2 flex-row items-center justify-between"><Text className="text-lg font-bold" style={{ color: colors.text }}>{t('events.verifiedReviews')}</Text><TouchableOpacity onPress={() => setReviewComposerOpen(true)}><Text className="font-semibold" style={{ color: colors.primary }}>{t('events.leaveReview')}</Text></TouchableOpacity></View><Text className="text-sm" style={{ color: colors.textSecondary }}>{verifiedReviews.aggregate.data?.averageRating?.toFixed(1) ?? '—'} · {t('places.reviewsCount', { count: verifiedReviews.aggregate.data?.count ?? 0 })}</Text>{verifiedReviews.reviews.data?.content.map((review) => <View key={review.id} className="mt-3 rounded-xl border p-3" style={{ borderColor: colors.border, backgroundColor: colors.card }}><Text className="font-semibold" style={{ color: colors.text }}>{t('events.verifiedUserRating', { rating: review.rating })}</Text>{review.comment ? <Text className="mt-1 text-sm" style={{ color: colors.textSecondary }}>{review.comment}</Text> : null}<TouchableOpacity onPress={() => void reviewsApi.report(review.id).then(() => Alert.alert('Signalement envoyé', t('places.reportSentBody'))).catch((error) => Alert.alert('Signalement impossible', error instanceof Error ? error.message : t('places.tryLater')))} className="mt-2 self-start"><Text className="text-xs font-semibold text-[#EF4444]">{t('places.report')}</Text></TouchableOpacity></View>)}</View>
 
           {/* Événements similaires Section */}
           <View className="mb-5">
             <View className="flex-row items-center justify-between mb-3">
-              <Text style={{ color: colors.text }} className=" text-lg font-bold">Événements similaires</Text>
+              <Text style={{ color: colors.text }} className=" text-lg font-bold">{t('events.similarEvents')}</Text>
               <TouchableOpacity onPress={() => router.push('/(explore)/events')}>
-                <Text className="text-[#EF4444] text-sm font-semibold">Voir tout</Text>
+                <Text className="text-[#EF4444] text-sm font-semibold">{t('common.seeAll')}</Text>
               </TouchableOpacity>
             </View>
 
@@ -689,24 +689,24 @@ export default function EventDetailScreen() {
             </View>
             <Text className="mt-3 text-sm leading-5" style={{ color: colors.textSecondary }}>
               {obtainedCount > 1
-                ? `Vos ${obtainedCount} billets sont dans « Mes billets ».`
-                : 'Votre billet est dans « Mes billets ».'}
+                ? t('events.ticketsInMyTickets', { count: obtainedCount })
+                : t('events.ticketsInMyTickets', { count: 1 })}
             </Text>
             <TouchableOpacity
               onPress={() => { setObtainedCount(0); router.push('/(profile)/tickets'); }}
               className="mt-5 min-h-13 items-center justify-center rounded-xl bg-[#EF4444] px-4 py-3.5"
               accessibilityRole="button"
-              accessibilityLabel="Voir mon billet"
+              accessibilityLabel={t('events.seeMyTicket')}
             >
-              <Text className="text-base font-bold text-white">Voir mon billet</Text>
+              <Text className="text-base font-bold text-white">{t('events.seeMyTicket')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setObtainedCount(0)}
               className="mt-2 min-h-11 items-center justify-center"
               accessibilityRole="button"
-              accessibilityLabel="Fermer"
+              accessibilityLabel={t('common.close')}
             >
-              <Text className="font-bold" style={{ color: colors.textSecondary }}>Fermer</Text>
+              <Text className="font-bold" style={{ color: colors.textSecondary }}>{t('common.close')}</Text>
             </TouchableOpacity>
           </View>
         </View>

@@ -26,7 +26,7 @@ export default function PublicEventTicketsScreen() {
     <SafeScreen>
       <View className="flex-row items-center px-4 pb-3 pt-2">
         <TouchableOpacity onPress={() => router.back()} className="mr-3 h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: colors.elevated }}><Icon name="arrow-back" size={22} color={colors.text} /></TouchableOpacity>
-        <View className="flex-1"><Text className="text-xl font-extrabold" style={{ color: colors.text }}>Billets disponibles</Text><Text numberOfLines={1} className="text-xs" style={{ color: colors.textSecondary }}>{query.data?.eventName ?? 'Événement'}</Text></View>
+        <View className="flex-1"><Text className="text-xl font-extrabold" style={{ color: colors.text }}>{t('events.availableTickets')}</Text><Text numberOfLines={1} className="text-xs" style={{ color: colors.textSecondary }}>{query.data?.eventName ?? t('events.header')}</Text></View>
       </View>
       <FlatList
         data={query.data?.tickets ?? []}
@@ -44,7 +44,7 @@ export default function PublicEventTicketsScreen() {
 function PublicTicketCard({ ticket, currency, onPress }: { ticket: PublicTicketType; currency: string; onPress: () => void }) {
   const colors = useThemeStore((state) => state.colors);
   return <View className="mb-3 rounded-2xl border p-4" style={{ backgroundColor: colors.card, borderColor: colors.border }}><View className="flex-row items-start justify-between"><View className="flex-1"><Text className="text-base font-extrabold" style={{ color: colors.text }}>{ticket.name}</Text><Text className="mt-1 text-lg font-bold text-[#EF4444]">{ticket.price === 0 ? 'Gratuit' : `${ticket.price.toLocaleString('fr-FR')} ${currency}`}</Text><Text className="mt-2 text-xs" style={{ color: colors.textSecondary }}>{ticket.remaining} place{ticket.remaining > 1 ? 's' : ''} restante{ticket.remaining > 1 ? 's' : ''}</Text></View><Icon name="ticket-outline" size={25} color={colors.primary} /></View><View className="mt-4"><PostActionButton
-    label={ticket.available ? (ticket.price === 0 ? 'Réserver ce billet' : 'Choisir ce billet') : 'Indisponible'}
+    label={ticket.available ? (ticket.price === 0 ? t('events.bookThisTicket') : t('events.chooseThisTicket')) : 'Indisponible'}
     icon="ticket"
     variant={ticket.available ? 'primary' : 'secondary'}
     disabled={!ticket.available}

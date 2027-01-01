@@ -15,6 +15,7 @@ import ENV from '@/config/env';
 import { conditionsSentence } from '@/features/offers/cancellation';
 import { formatDoualaDay, formatDoualaTime, formatPrice } from '@/features/partner-shared/douala-time';
 import type { OfferSlot } from '@/features/offers/offers.types';
+import { useT, useAppLanguage } from '@/features/language/useT';
 
 /**
  * La hauteur de la couverture d'une offre (correction D).
@@ -35,6 +36,8 @@ import type { OfferSlot } from '@/features/offers/offers.types';
 const OFFER_COVER_HEIGHT = 280;
 
 export default function PublicOfferScreen() {
+  const t = useT();
+  const language = useAppLanguage();
   const params = useLocalSearchParams<{ id?: string }>();
   const offerId = Array.isArray(params.id) ? params.id[0] ?? '' : params.id ?? '';
   const router = useRouter();
@@ -80,7 +83,7 @@ export default function PublicOfferScreen() {
       <SafeScreen>
         <ErrorState
           title="Offre indisponible"
-          message="Cette offre n’a pas pu être chargée. Réessayez dans un instant."
+          message={t('offers.oneLoadFailed')}
           retry={() => void query.refetch()}
         />
       </SafeScreen>
@@ -142,8 +145,8 @@ export default function PublicOfferScreen() {
               contentFit="cover"
               isActive={false}
               accessibilityLabel={carouselItems.length > 1
-                ? `Images de l’offre, ${carouselItems.length} au total`
-                : 'Image de l’offre'}
+                ? t('offers.carouselLabel', { total: carouselItems.length })
+                : t('offers.imageLabel')}
             />
           ) : (
             <View style={{ height: OFFER_COVER_HEIGHT }} className="items-center justify-center">
@@ -163,15 +166,15 @@ export default function PublicOfferScreen() {
 
         <View className="px-4 pt-4">
           <Text className="text-xs font-bold uppercase" style={{ color: colors.primary }}>
-            {table ? 'Table' : 'Activité'}
+            {table ? 'Table' : t('offers.activity')}
           </Text>
           <Text className="mt-1 text-2xl font-extrabold" style={{ color: colors.text }}>{offer.title}</Text>
           <Text className="mt-2 text-sm font-bold" style={{ color: colors.text }}>
             {free
               ? 'Gratuit'
               : table
-                ? `${formatPrice(offer.unitPrice)} par couvert en moyenne`
-                : `${formatPrice(offer.unitPrice)} par personne`}
+                ? t('offers.perCoverAverage', { price: formatPrice(offer.unitPrice) })
+                : t('offers.perPerson', { price: formatPrice(offer.unitPrice) })}
           </Text>
 
           {offer.locationName ? (
@@ -186,7 +189,7 @@ export default function PublicOfferScreen() {
                     adresse prise pour un lieu vérifié par YeYamo. */}
                 {offer.placePendingVerification ? (
                   <Text className="mt-1 text-xs" style={{ color: colors.textMuted }}>
-                    Lieu en cours de vérification par YeYamo.
+                    {t('offers.placeBeingVerified')}
                   </Text>
                 ) : null}
               </View>
@@ -203,7 +206,7 @@ export default function PublicOfferScreen() {
             className="mt-5 p-4"
             style={{ borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}
           >
-            <Text className="text-sm font-bold" style={{ color: colors.text }}>Conditions d’annulation</Text>
+            <Text className="text-sm font-bold" style={{ color: colors.text }}>{t('offers.cancellationTerms')}</Text>
             <Text className="mt-1.5 text-xs leading-5" style={{ color: colors.textSecondary }}>
               {conditionsSentence({
                 kind: offer.kind,
@@ -214,10 +217,10 @@ export default function PublicOfferScreen() {
             </Text>
           </View>
 
-          <Text className="mt-6 text-sm font-bold" style={{ color: colors.text }}>Choisir une date</Text>
+          <Text className="mt-6 text-sm font-bold" style={{ color: colors.text }}>{t('offers.chooseDate')}</Text>
           {days.length === 0 ? (
             <Text className="mt-2 text-sm" style={{ color: colors.textSecondary }}>
-              Aucun créneau n’est ouvert pour le moment.
+              {t('offers.noSlotOpen')}
             </Text>
           ) : (
             <>
@@ -246,7 +249,7 @@ export default function PublicOfferScreen() {
                 })}
               </ScrollView>
 
-              <Text className="mt-2 text-sm font-bold" style={{ color: colors.text }}>Choisir une heure</Text>
+              <Text className="mt-2 text-sm font-bold" style={{ color: colors.text }}>{t('offers.chooseTime')}</Text>
               <View className="mt-2 flex-row flex-wrap gap-2">
                 {daySlots.map((item) => {
                   const active = item.id === slot?.id;
@@ -278,14 +281,14 @@ export default function PublicOfferScreen() {
               </View>
 
               <Text className="mt-6 text-sm font-bold" style={{ color: colors.text }}>
-                {table ? 'Nombre de couverts' : 'Nombre de personnes'}
+                {table ? t('offers.coversCount') : t('offers.peopleCount')}
               </Text>
               <View className="mt-2 flex-row items-center gap-5">
                 <TouchableOpacity
                   onPress={() => setPartySize(Math.max(1, party - 1))}
                   disabled={party <= 1}
                   accessibilityRole="button"
-                  accessibilityLabel="Retirer une personne"
+                  accessibilityLabel={t('offers.removePerson')}
                   className="h-11 w-11 items-center justify-center rounded-full"
                   style={{ backgroundColor: colors.elevated, opacity: party <= 1 ? 0.4 : 1 }}
                 >
@@ -296,14 +299,14 @@ export default function PublicOfferScreen() {
                   onPress={() => setPartySize(Math.min(maxParty, party + 1))}
                   disabled={party >= maxParty}
                   accessibilityRole="button"
-                  accessibilityLabel="Ajouter une personne"
+                  accessibilityLabel={t('offers.addPerson')}
                   className="h-11 w-11 items-center justify-center rounded-full"
                   style={{ backgroundColor: colors.elevated, opacity: party >= maxParty ? 0.4 : 1 }}
                 >
                   <Icon library="feather" name="plus" size={18} color={colors.text} />
                 </TouchableOpacity>
                 <Text className="flex-1 text-xs" style={{ color: colors.textMuted }}>
-                  {maxParty} au maximum sur ce créneau
+                  {t('offers.maxOnSlot', { max: maxParty })}
                 </Text>
               </View>
 
@@ -315,7 +318,7 @@ export default function PublicOfferScreen() {
               >
                 <View className="flex-row items-center">
                   <Text className="text-sm" style={{ color: colors.textSecondary }}>
-                    {free ? 'À payer' : table ? 'Acompte à payer' : 'À payer'}
+                    {free ? t('offers.toPay') : table ? t('offers.depositToPay') : t('offers.toPay')}
                   </Text>
                   <Text className="ml-auto text-base font-extrabold" style={{ color: colors.text }}>
                     {free ? 'Gratuit' : formatPrice(due)}
@@ -323,7 +326,7 @@ export default function PublicOfferScreen() {
                 </View>
                 {table && !free ? (
                   <Text className="mt-1 text-xs" style={{ color: colors.textMuted }}>
-                    Déduit de votre note. Le solde se règle sur place.
+                    {t('offers.depositDeducted')}
                   </Text>
                 ) : null}
                 {/* R2 lot B : l'offre a un prix, mais aucun acompte ne sera demande. */}
@@ -336,7 +339,7 @@ export default function PublicOfferScreen() {
 
               <View className="mt-5">
                 <Button
-                  label={free ? 'Réserver' : 'Continuer'}
+                  label={free ? t('offers.book') : 'Continuer'}
                   disabled={!slot}
                   onPress={() => {
                     if (!slot) return;

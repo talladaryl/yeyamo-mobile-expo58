@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { YeyamoModal } from '@/components/ui/YeyamoModal';
 import { filterByLabel } from '@/features/country/area-search';
 import { useThemeStore } from '@/features/theme/theme.store';
+import { useT } from '@/features/language/useT';
 
 export type FormSelectOption = { label: string; value: string; description?: string };
 
@@ -32,7 +33,10 @@ export const SEARCH_THRESHOLD = 8;
  * feuille fait déjà défiler son contenu elle-même et interdit d'y poser un
  * défilement vertical de plus (voir `YeyamoModal`).</p>
  */
-export function FormSelect({ label, value, options, placeholder = 'Sélectionner', error, required, onChange }: { label: string; value?: string; options: readonly FormSelectOption[]; placeholder?: string; error?: string; required?: boolean; onChange: (value: string) => void }) {
+export function FormSelect({ label, value, options, placeholder, error, required, onChange }: { label: string; value?: string; options: readonly FormSelectOption[]; placeholder?: string; error?: string; required?: boolean; onChange: (value: string) => void }) {
+  const t = useT();
+  // Le repli quitte la liste des parametres : « t » n'y existe pas encore.
+  const resolvedPlaceholder = placeholder ?? t('ui.select');
   const colors = useThemeStore((state) => state.colors);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -47,8 +51,8 @@ export function FormSelect({ label, value, options, placeholder = 'Sélectionner
   const close = () => { setOpen(false); setSearch(''); };
   return <View className="mb-4">
     <Text className="mb-2 text-sm font-semibold" style={{ color: colors.textSecondary }}>{label}{required ? <Text style={{ color: colors.primary }}> *</Text> : null}</Text>
-    <TouchableOpacity onPress={() => setOpen(true)} className="min-h-12 flex-row items-center rounded-xl border px-4" style={{ backgroundColor: colors.surface, borderColor: error ? colors.primary : colors.border }} accessibilityRole="button" accessibilityLabel={`${label}. ${selected?.label ?? placeholder}`}>
-      <Text className="flex-1 text-sm" style={{ color: selected ? colors.text : colors.textMuted }}>{selected?.label ?? placeholder}</Text><Icon name="chevron-down" size={18} color={colors.textMuted} />
+    <TouchableOpacity onPress={() => setOpen(true)} className="min-h-12 flex-row items-center rounded-xl border px-4" style={{ backgroundColor: colors.surface, borderColor: error ? colors.primary : colors.border }} accessibilityRole="button" accessibilityLabel={`${label}. ${selected?.label ?? resolvedPlaceholder}`}>
+      <Text className="flex-1 text-sm" style={{ color: selected ? colors.text : colors.textMuted }}>{selected?.label ?? resolvedPlaceholder}</Text><Icon name="chevron-down" size={18} color={colors.textMuted} />
     </TouchableOpacity>
     {error ? <Text className="mt-1 text-xs" style={{ color: colors.primary }}>{error}</Text> : null}
     <YeyamoModal visible={open} onClose={close} title={label}>
@@ -57,16 +61,16 @@ export function FormSelect({ label, value, options, placeholder = 'Sélectionner
         <TextInput
           value={search}
           onChangeText={setSearch}
-          placeholder="Rechercher"
+          placeholder={t('common.search')}
           placeholderTextColor={colors.textMuted}
           className="ml-2 flex-1 text-sm"
           style={{ color: colors.text }}
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
-          accessibilityLabel={`Rechercher dans ${label}`}
+          accessibilityLabel={t('ui.searchIn', { label })}
         />
-        {search ? <TouchableOpacity onPress={() => setSearch('')} accessibilityRole="button" accessibilityLabel="Effacer la recherche"><Icon name="close-circle" size={18} color={colors.textMuted} /></TouchableOpacity> : null}
+        {search ? <TouchableOpacity onPress={() => setSearch('')} accessibilityRole="button" accessibilityLabel={t('ui.clearSearch')}><Icon name="close-circle" size={18} color={colors.textMuted} /></TouchableOpacity> : null}
       </View> : null}
       {visible.map((option) => {
           const active = option.value === value;
