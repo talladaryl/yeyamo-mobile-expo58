@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Camera } from 'expo-camera';
 import type { PickedMediaAsset } from '@/features/media/media.utils';
 import { traceMediaRuntime } from '@/features/media/media.runtime-trace';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 type MediaPickerOptions = Omit<NonNullable<Parameters<typeof ImagePicker.launchImageLibraryAsync>[0]>, 'mediaTypes'> & {
   mediaTypes?: NonNullable<Parameters<typeof ImagePicker.launchImageLibraryAsync>[0]>['mediaTypes'];

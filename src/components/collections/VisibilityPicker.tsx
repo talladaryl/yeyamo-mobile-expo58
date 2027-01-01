@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { VISIBILITY_OPTIONS } from '@/features/collections/types';
 import type { Collection } from '@/features/collections/types';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 interface VisibilityPickerProps { value: Collection['visibility']; onChange: (value: Collection['visibility']) => void; }
 

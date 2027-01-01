@@ -1,3 +1,4 @@
+import { doualaDatePart } from '@/features/partner-shared/douala-time';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -13,9 +14,9 @@ import { amountDue } from '@/features/offers/deposit';
 import { buyerAmountDue, paymentsClosedNotice } from '@/features/payments/payments';
 import ENV from '@/config/env';
 import { conditionsSentence } from '@/features/offers/cancellation';
-import { formatDoualaDay, formatDoualaTime, formatPrice } from '@/features/partner-shared/douala-time';
+import { formatDate, formatTime, formatPrice } from '@/features/language/format';
 import type { OfferSlot } from '@/features/offers/offers.types';
-import { useT, useAppLanguage } from '@/features/language/useT';
+import { useTypedT as useT, useAppLanguage } from '@/features/language/useT';
 
 /**
  * La hauteur de la couverture d'une offre (correction D).
@@ -82,7 +83,7 @@ export default function PublicOfferScreen() {
     return (
       <SafeScreen>
         <ErrorState
-          title="Offre indisponible"
+          title={t('offers.unavailable')}
           message={t('offers.oneLoadFailed')}
           retry={() => void query.refetch()}
         />
@@ -156,7 +157,7 @@ export default function PublicOfferScreen() {
           <TouchableOpacity
             onPress={() => router.back()}
             accessibilityRole="button"
-            accessibilityLabel="Retour"
+            accessibilityLabel={t('common.back')}
             className="absolute left-4 top-4 h-11 w-11 items-center justify-center rounded-full"
             style={{ backgroundColor: 'rgba(0,0,0,0.55)' }}
           >
@@ -166,15 +167,15 @@ export default function PublicOfferScreen() {
 
         <View className="px-4 pt-4">
           <Text className="text-xs font-bold uppercase" style={{ color: colors.primary }}>
-            {table ? 'Table' : t('offers.activity')}
+            {table ? t('offers.table') : t('offers.activity')}
           </Text>
           <Text className="mt-1 text-2xl font-extrabold" style={{ color: colors.text }}>{offer.title}</Text>
           <Text className="mt-2 text-sm font-bold" style={{ color: colors.text }}>
             {free
-              ? 'Gratuit'
+              ? t('common.free')
               : table
-                ? t('offers.perCoverAverage', { price: formatPrice(offer.unitPrice) })
-                : t('offers.perPerson', { price: formatPrice(offer.unitPrice) })}
+                ? t('offers.perCoverAverage', { price: formatPrice(offer.unitPrice, language) })
+                : t('offers.perPerson', { price: formatPrice(offer.unitPrice, language) })}
           </Text>
 
           {offer.locationName ? (
@@ -225,7 +226,7 @@ export default function PublicOfferScreen() {
           ) : (
             <>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 10, gap: 8 }}>
-                {days.map(([label]) => {
+                {days.map(([label, slots]) => {
                   const active = label === selectedDay;
                   return (
                     <TouchableOpacity
@@ -242,7 +243,7 @@ export default function PublicOfferScreen() {
                       }}
                     >
                       <Text className="text-xs font-bold" style={{ color: active ? '#FFFFFF' : colors.textSecondary }}>
-                        {label}
+                        {formatDate(slots[0].startsAt, language)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -270,10 +271,10 @@ export default function PublicOfferScreen() {
                       }}
                     >
                       <Text className="text-sm font-bold" style={{ color: active ? colors.primary : colors.text }}>
-                        {formatDoualaTime(item.startsAt)}
+                        {formatTime(item.startsAt, language)}
                       </Text>
                       <Text className="text-[11px]" style={{ color: colors.textMuted }}>
-                        {item.available} {table ? 'couverts' : 'places'}
+                        {t(table ? 'offers.availableCovers' : 'places.available', { count: item.available })}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -321,7 +322,7 @@ export default function PublicOfferScreen() {
                     {free ? t('offers.toPay') : table ? t('offers.depositToPay') : t('offers.toPay')}
                   </Text>
                   <Text className="ml-auto text-base font-extrabold" style={{ color: colors.text }}>
-                    {free ? 'Gratuit' : formatPrice(due)}
+                    {free ? t('common.free') : formatPrice(due, language)}
                   </Text>
                 </View>
                 {table && !free ? (
@@ -339,7 +340,7 @@ export default function PublicOfferScreen() {
 
               <View className="mt-5">
                 <Button
-                  label={free ? t('offers.book') : 'Continuer'}
+                  label={free ? t('offers.book') : t('common.continue')}
                   disabled={!slot}
                   onPress={() => {
                     if (!slot) return;
@@ -362,7 +363,7 @@ function groupByDay(slots: readonly OfferSlot[]): [string, OfferSlot[]][] {
     .filter((slot) => slot.open && slot.available > 0)
     .sort((left, right) => left.startsAt.localeCompare(right.startsAt));
   for (const slot of bookable) {
-    const day = formatDoualaDay(slot.startsAt);
+    const day = doualaDatePart(slot.startsAt);
     const existing = groups.get(day);
     if (existing) existing.push(slot);
     else groups.set(day, [slot]);

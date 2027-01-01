@@ -4,7 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Button } from '@/components/ui/Button';
 import { useCreateVerifiedReview, useReviewEligibility, type ReviewEligibilityReason, type ReviewTargetType } from '@/features/reviews/reviews.api';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 export function CreateVerifiedReviewSheet({ visible, targetType, targetId, onClose }: {
   visible: boolean;
@@ -24,7 +24,7 @@ export function CreateVerifiedReviewSheet({ visible, targetType, targetId, onClo
     try {
       await create.mutateAsync({ targetType, targetId, rating, comment: comment.trim() || undefined });
       setComment('');
-      Alert.alert(t('reviews.published'), t('reviews.publishedBody'), [{ text: 'OK', onPress: onClose }]);
+      Alert.alert(t('reviews.published'), t('reviews.publishedBody'), [{ text: t('common.confirm'), onPress: onClose }]);
     } catch {
       Alert.alert(t('reviews.impossibleTitle'), t('reviews.eligibilityChanged'));
     }
@@ -61,7 +61,7 @@ export function CreateVerifiedReviewSheet({ visible, targetType, targetId, onClo
  * la cle, et la fonction recoit le traducteur : elle est appelee depuis le
  * composant, donc elle n'a pas besoin de crochet.
  */
-type Traducteur = (key: string, values?: Record<string, string | number>) => string;
+type Traducteur = ReturnType<typeof useT>;
 
 function eligibilityMessage(reason: ReviewEligibilityReason, t: Traducteur): string {
   if (reason === 'ELIGIBLE') return '';

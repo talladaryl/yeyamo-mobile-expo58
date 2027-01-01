@@ -9,7 +9,7 @@ import { MediaImage } from '@/components/media/MediaImage';
 import { VideoProgressBar } from './VideoProgressBar';
 import { traceMediaRuntime } from '@/features/media/media.runtime-trace';
 import { useExclusiveVideoPlayback } from '@/features/media/usePlayback';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 export interface CarouselMediaItem {
   id: string;
@@ -420,6 +420,7 @@ function VideoPoster({ width, height }: { width: number; height: number }) {
  * change ; si l'original echoue, la vignette prend le relais.</p>
  */
 function CarouselImagePage({ item, width, height, contentFit }: { item: CarouselMediaItem; width: number; height: number; contentFit: 'cover' | 'contain' }) {
+  const t = useT();
   return (
     <MediaImage
       mediaId={String(item.id)}
@@ -432,7 +433,7 @@ function CarouselImagePage({ item, width, height, contentFit }: { item: Carousel
       style={{ width, height }}
       contentFit={contentFit}
       icon="image"
-      label="Image indisponible"
+      label={t('ui.imageUnavailable')}
     />
   );
 }

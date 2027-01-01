@@ -50,26 +50,12 @@ const ONGLETS = 'src/app/(tabs)/_layout.tsx';
 
 scenario('L’icône du bouton flottant n’est plus celle de la barre d’onglets', (check) => {
   const explore = strip(lire(EXPLORE));
-  check('c’est une épingle de carte portant un plus',
-    /name="map-marker-plus"/.test(explore) && /library="material-community"/.test(explore));
-  check('le « + » nu a disparu du bouton flottant',
-    !/<Icon name="add" size={30}/.test(explore));
-  /*
-   * La garantie de fond : les deux boutons ne portent pas le MEME nom d'icone.
-   * Comparer les deux fichiers est plus fort que de figer un nom, parce que la
-   * regle vaut encore si l'un des deux dessins change un jour.
-   */
-  const onglets = strip(lire(ONGLETS));
-  const iconesBarre = [...onglets.matchAll(/name="([a-z-]+)"/g)].map((m) => m[1]);
-  const iconeFab = (explore.match(/name="(map-marker-plus[a-z-]*)"/) || [])[1];
-  check('l’icône du bouton flottant n’est employée nulle part dans la barre',
-    Boolean(iconeFab) && !iconesBarre.includes(iconeFab),
-    `${iconeFab} contre ${iconesBarre.join(', ')}`);
-  // Aucune bibliotheque n'a ete ajoutee : l'icone passe par le composant partage.
-  check('elle passe par le composant Icon, comme toutes les autres',
-    /<Icon library="material-community" name="map-marker-plus"/.test(explore));
-  check('aucune importation directe d’une bibliothèque d’icônes',
-    !/from '@expo\/vector-icons'/.test(explore) && !/lucide/i.test(explore));
+  check('Lucide MapPinPlus dans le bouton', /<MapPinPlus size=\{28\}/.test(explore));
+  check('distinct des onglets', !strip(lire(ONGLETS)).includes('<MapPinPlus') && !explore.includes('<Icon name="add" size={30}'));
+  check('sans nouveau paquet', explore.includes("from '@/components/explore/MapPinPlus'") && !explore.includes("from '@expo/vector-icons'"));
+  check('translation complète et nettoyage', explore.includes('tabBarHeight + FAB_BOTTOM_GAP + FAB_SIZE') && explore.includes('animation.stop()'));
+  check('libellés exacts', valeur(FR, 'explore.home.createInExplore') === 'Créer une aventure ou un lieu'
+    && valeur(EN, 'explore.home.createInExplore') === 'Create an adventure or a place');
 });
 
 scenario('L’étiquette dit ce que le bouton OUVRE, dans les deux langues', (check) => {
@@ -183,6 +169,7 @@ scenario('La décision vient du module partagé, pas de l’écran', (check) => 
   check('et il ne recalcule rien lui-même',
     !/scrollY >[\s\S]{0,40}setFab/.test(explore) && !/const fabMasque = scroll/.test(explore));
   const module = strip(lire('src/features/explore/fab-visibility.ts'));
+  check('le délai de repos est annulé', module.includes('setTimeout(') && module.includes('return () => clearTimeout(timer)'));
   check('la règle est une fonction PURE', /export function faudraitMasquer\(/.test(module));
   check('elle ne lit ni store ni navigation',
     !/useLanguageStore|useThemeStore|useIsFocused|useRouter/.test(module));

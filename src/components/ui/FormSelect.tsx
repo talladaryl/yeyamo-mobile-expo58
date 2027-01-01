@@ -4,7 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { YeyamoModal } from '@/components/ui/YeyamoModal';
 import { filterByLabel } from '@/features/country/area-search';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 export type FormSelectOption = { label: string; value: string; description?: string };
 
@@ -76,7 +76,7 @@ export function FormSelect({ label, value, options, placeholder, error, required
           const active = option.value === value;
           return <TouchableOpacity key={option.value} onPress={() => { onChange(option.value); close(); }} className="mb-2 min-h-14 flex-row items-center rounded-2xl border px-4 py-3" style={{ backgroundColor: active ? `${colors.primary}12` : colors.background, borderColor: active ? colors.primary : colors.border }} accessibilityRole="radio" accessibilityState={{ selected: active }}><View className="flex-1"><Text className="font-bold" style={{ color: colors.text }}>{option.label}</Text>{option.description ? <Text className="mt-1 text-xs" style={{ color: colors.textSecondary }}>{option.description}</Text> : null}</View>{active ? <Icon name="checkmark-circle" size={22} color={colors.primary} /> : null}</TouchableOpacity>;
       })}
-      {searchable && !visible.length ? <Text className="py-6 text-center text-sm" style={{ color: colors.textSecondary }}>Aucun résultat pour « {search} ».</Text> : null}
+      {searchable && !visible.length ? <Text className="py-6 text-center text-sm" style={{ color: colors.textSecondary }}>{t('ui.noMatch', { search })}</Text> : null}
     </YeyamoModal>
   </View>;
 }

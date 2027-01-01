@@ -3,10 +3,10 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TouchableOpacity
 import { Icon } from '@/components/ui/Icon';
 import { useThemeStore } from '@/features/theme/theme.store';
 import { normalizeApiError } from '@/services/api/errors';
-import { ticketCategoryColor, ticketCategoryLabel, ticketCategoryRank } from '@/features/ticketing/ticket-category';
+import { resolveTicketCategory, ticketCategoryColor, ticketCategoryLabel, ticketCategoryRank } from '@/features/ticketing/ticket-category';
 import type { PublicTicketType } from '@/features/ticketing/types';
-import { useT, useAppLanguage } from '@/features/language/useT';
-import { formatAmount } from '@/features/language/format';
+import { useTypedT as useT, useAppLanguage } from '@/features/language/useT';
+import { formatAmount, formatNumber } from '@/features/language/format';
 
 /**
  * Le choix d'une catégorie et d'une quantité, puis la confirmation (T2-C 3).
@@ -109,17 +109,17 @@ export function TicketSelectionSheet({
                   activeOpacity={0.8}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={`${ticketCategoryLabel(type.name)}, ${type.price === 0 ? 'gratuit' : `${type.price} ${currency}`}, ${type.remaining} places restantes`}
+                  accessibilityLabel={`${(resolveTicketCategory(type.name) === 'CLASSIQUE' ? t('tickets.classic') : ticketCategoryLabel(type.name))}, ${type.price === 0 ? t('common.free') : `${formatNumber(type.price, language)} ${currency}`}, ${t('tickets.remaining', { count: type.remaining })}`}
                 >
                   <View className="flex-1">
                     <View className="flex-row">
                       <View className="rounded-xl px-2 py-1" style={{ backgroundColor: ticketCategoryColor(type.name) }}>
-                        <Text className="text-[11px] font-extrabold text-white">{ticketCategoryLabel(type.name)}</Text>
+                        <Text className="text-[11px] font-extrabold text-white">{(resolveTicketCategory(type.name) === 'CLASSIQUE' ? t('tickets.classic') : ticketCategoryLabel(type.name))}</Text>
                       </View>
                     </View>
                     <Text className="mt-2 text-sm" style={{ color: colors.textSecondary }}>
-                      {type.price === 0 ? 'Gratuit' : `${type.price.toLocaleString('fr-FR')} ${currency}`}
-                      {` · ${type.remaining} place${type.remaining > 1 ? 's' : ''} restante${type.remaining > 1 ? 's' : ''}`}
+                      {type.price === 0 ? t('common.free') : `${formatNumber(type.price, language)} ${currency}`}
+                      {` · ${t('tickets.remaining', { count: type.remaining })}`}
                     </Text>
                   </View>
                   {active ? <Icon library="feather" name="check-circle" size={20} color={colors.primary} /> : null}
@@ -160,7 +160,7 @@ export function TicketSelectionSheet({
           <View className="mt-4 flex-row items-center justify-between">
             <Text className="text-sm" style={{ color: colors.textSecondary }}>{t('tickets.total')}</Text>
             <Text className="text-lg font-extrabold" style={{ color: colors.text }}>
-              {formatAmount(total, language)}
+              {currency === 'FCFA' || currency === 'XAF' ? formatAmount(total, language) : `${formatNumber(total, language)} ${currency}`}
             </Text>
           </View>
           {total === 0 ? (

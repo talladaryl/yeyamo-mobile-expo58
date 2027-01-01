@@ -5,8 +5,7 @@ import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import type { PickedMediaAsset } from '@/features/media/media.utils';
 import { traceMediaRuntime } from '@/features/media/media.runtime-trace';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useT } from '@/features/language/useT';
-import i18n from '@/i18n/i18n.config';
+import { useTypedT as useT } from '@/features/language/useT';
 
 export type YeyamoImageFilter = 'original' | 'black-white' | 'warm' | 'cool' | 'high-contrast';
 
@@ -46,12 +45,18 @@ void main() {
 }
 `;
 
+class EditorError extends Error {
+  constructor(readonly key: Exclude<keyof typeof import('@/i18n/locales/fr.json').media, 'filters'>) {
+    super(key);
+  }
+}
+
 function shader(gl: ExpoWebGLRenderingContext, type: number, source: string) {
   const value = gl.createShader(type);
-  if (!value) throw new Error(i18n.t('media.filterCreateFailed')); /* i18n-exempt : hors composant, comme errors.ts */
+  if (!value) throw new EditorError('filterCreateFailed');
   gl.shaderSource(value, source);
   gl.compileShader(value);
-  if (!gl.getShaderParameter(value, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(value) ?? i18n.t('media.filterInvalid') /* i18n-exempt : hors composant, comme errors.ts */);
+  if (!gl.getShaderParameter(value, gl.COMPILE_STATUS)) throw new EditorError('filterInvalid');
   return value;
 }
 
@@ -66,7 +71,7 @@ export function YeyamoImageFilterEditor({ asset, onConfirm, onCancel }: {
   const [filter, setFilter] = useState<YeyamoImageFilter>('original');
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<EditorError['key'] | null>(null);
   const glRef = useRef<ExpoWebGLRenderingContext | null>(null);
   const programRef = useRef<WebGLProgram | null>(null);
 
@@ -85,11 +90,11 @@ export function YeyamoImageFilterEditor({ asset, onConfirm, onCancel }: {
   const initialize = async (gl: ExpoWebGLRenderingContext) => {
     try {
       const program = gl.createProgram();
-      if (!program) throw new Error(t('media.editorPrepareFailed'));
+      if (!program) throw new EditorError('editorPrepareFailed');
       gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, VERTEX_SHADER));
       gl.attachShader(program, shader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
       gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? t('media.editorUnavailable'));
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new EditorError('editorUnavailable');
       gl.useProgram(program);
 
       const positions = gl.createBuffer();
@@ -121,7 +126,7 @@ export function YeyamoImageFilterEditor({ asset, onConfirm, onCancel }: {
       setReady(true);
       render(filter);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t('media.editorCannotLoad'));
+      setError(caught instanceof EditorError ? caught.key : 'editorCannotLoad');
     }
   };
 
@@ -144,11 +149,11 @@ export function YeyamoImageFilterEditor({ asset, onConfirm, onCancel }: {
     try {
       render(filter);
       const snapshot = await GLView.takeSnapshotAsync(gl, { format: 'jpeg', compress: 0.92, flip: false });
-      if (typeof snapshot.uri !== 'string') throw new Error(t('media.filterExportFailed'));
+      if (typeof snapshot.uri !== 'string') throw new EditorError('filterExportFailed');
       traceMediaRuntime('MEDIA_FILTER_EXPORTED', { flow: 'image-editor', filter, sourceMimeType: asset.mimeType ?? 'unknown', targetMimeType: 'image/jpeg' });
       onConfirm({ ...asset, uri: snapshot.uri, mimeType: 'image/jpeg', fileName: `yeyamo-${filter}.jpg`, width: snapshot.width, height: snapshot.height, fileSize: null });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t('media.filterSaveFailed'));
+      setError(caught instanceof EditorError ? caught.key : 'filterSaveFailed');
     } finally {
       setSaving(false);
     }
@@ -169,7 +174,7 @@ export function YeyamoImageFilterEditor({ asset, onConfirm, onCancel }: {
         {FILTERS.map((item) => <TouchableOpacity key={item.id} onPress={() => setFilter(item.id)} className="rounded-full border px-4 py-2" style={{ borderColor: filter === item.id ? colors.primary : colors.border, backgroundColor: filter === item.id ? colors.accentSoft : colors.surface }} accessibilityState={{ selected: filter === item.id }}><Text className="text-sm font-semibold" style={{ color: colors.text }}>{t(`media.filters.${item.id}`)}</Text></TouchableOpacity>)}
       </ScrollView>
       {error ? <View className="mb-3">
-        <Text className="text-sm" style={{ color: colors.primary }}>{error}</Text>
+        <Text className="text-sm" style={{ color: colors.primary }}>{t(`media.${error}`)}</Text>
         {/* CP 2.2. Une issue, et pas seulement un constat : la photo choisie
             part telle quelle plutot que d'etre perdue. */}
         <TouchableOpacity onPress={() => onConfirm(asset)} className="mt-2 min-h-9 self-start justify-center rounded-xl px-3 py-2" style={{ backgroundColor: colors.primary }} accessibilityRole="button" accessibilityLabel={t('media.useWithoutFilter')}>

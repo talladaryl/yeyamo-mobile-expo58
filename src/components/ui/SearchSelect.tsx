@@ -1,7 +1,7 @@
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { Input } from '@/components/ui/Input';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 export type SearchSelectItem = {
   id: string;

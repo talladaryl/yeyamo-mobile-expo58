@@ -8,14 +8,14 @@ import { useThemeStore } from '@/features/theme/theme.store';
 import { usePublicOffers } from '@/features/offers/useOffers';
 import { OfferCard } from '@/components/offers/OfferCard';
 import type { OfferKind } from '@/features/offers/offers.types';
-import { useT, useAppLanguage } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 /*
  * T2c. La liste etait une CONSTANTE de module : ses libelles etaient figes a la
  * langue de la compilation. Elle devient une fabrique, et le `kind` -- la valeur
  * envoyee au serveur -- ne bouge pas.
  */
-type Traducteur = (key: string, values?: Record<string, string | number>) => string;
+type Traducteur = ReturnType<typeof useT>;
 
 function filters(t: Traducteur): { label: string; kind: OfferKind | null }[] {
   return [
@@ -27,7 +27,6 @@ function filters(t: Traducteur): { label: string; kind: OfferKind | null }[] {
 
 export default function PublicOffersScreen() {
   const t = useT();
-  const language = useAppLanguage();
   const FILTERS = filters(t);
   const router = useRouter();
   const colors = useThemeStore((state) => state.colors);
@@ -41,7 +40,7 @@ export default function PublicOffersScreen() {
         <TouchableOpacity
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Retour"
+          accessibilityLabel={t('common.back')}
           className="mr-3 h-11 w-11 items-center justify-center rounded-full"
           style={{ backgroundColor: colors.elevated }}
         >
@@ -87,7 +86,7 @@ export default function PublicOffersScreen() {
         <ActivityIndicator className="mt-10" color={colors.primary} />
       ) : query.isError ? (
         <ErrorState
-          title="Offres indisponibles"
+          title={t('offers.listUnavailable')}
           message={t('offers.loadFailed')}
           retry={() => void query.refetch()}
         />

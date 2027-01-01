@@ -3,7 +3,7 @@ import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image, type ImageContentFit, type ImageStyle } from 'expo-image';
 import { Icon } from '@/components/ui/Icon';
 import { traceMediaRuntime } from '@/features/media/media.runtime-trace';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 /**
  * L'affichage d'un média de YeYamo. Un seul composant, partout.

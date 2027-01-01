@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 /**
  * Le bleu plat du badge, demandé par Daryl (CP 3.1, confirmé T2-D D1).

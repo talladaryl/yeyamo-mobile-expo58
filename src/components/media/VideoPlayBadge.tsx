@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { themeColors } from '@/constants/theme';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 /**
  * Partie 5 — le repère « ceci est une vidéo » posé sur une miniature.

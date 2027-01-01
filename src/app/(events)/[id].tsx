@@ -1,3 +1,4 @@
+import { useTypedT as useT, useAppLanguage } from '@/features/language/useT';
 import { ActivityIndicator, Alert, Modal, View, Text, ScrollView, TouchableOpacity, Dimensions, Linking, Share } from 'react-native';
 import { useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter, Stack, useIsFocused, type Href } from 'expo-router';
@@ -22,11 +23,11 @@ import { routeScreenHref } from '@/features/maps/directions';
 import { useInteractionStatus, useToggleInteraction } from '@/features/interactions/generic-interactions.hooks';
 import { useOutingGroup, useResolveOutingGroup } from '@/features/chat/useChat';
 import { decidePrimaryAction, isActivityClosed, resolveActivityKind } from '@/features/events/activity-action';
-import { formatDoualaDay, formatPrice } from '@/features/partner-shared/douala-time';
+import { formatNumber, formatDate, formatDateTime, formatDayBadge, formatMonthBadge, formatDayMonth, formatPrice, formatDecimal } from '@/features/language/format';
 import { reviewsApi, usePublicReviews } from '@/features/reviews/reviews.api';
 import { CreateVerifiedReviewSheet } from '@/components/reviews/CreateVerifiedReviewSheet';
 import { ErrorState, LoadingState } from '@/components/ui/ViewStates';
-import { isServiceUnavailable } from '@/services/api/errors';
+import { getUserMessage, isServiceUnavailable } from '@/services/api/errors';
 import { PersonRow } from '@/components/profile/PersonRow';
 import { useContentAuthorIdentity, useCurrentViewerContentIdentity } from '@/features/social/useSocial';
 import { useAuthStore } from '@/features/auth/auth.store';
@@ -45,6 +46,8 @@ const { width } = Dimensions.get('window');
 const TICKETS_PER_PERSON = 10;
 
 export default function EventDetailScreen() {
+  const t = useT();
+  const language = useAppLanguage();
   /**
    * T2-D 4.3. La hauteur visible borne le cadre d'une vidéo de couverture
    * (75 %, règle R-a3), et le focus décide si elle a le droit de jouer :
@@ -85,7 +88,7 @@ export default function EventDetailScreen() {
    * vendable : pour le concert du 29 decembre, dont la vente etait fermee depuis
    * le 23 avec cinq cents places libres, elle ne disait rien du tout.
    */
-  const ticketNotice = ticketingNotice(ticketing);
+  const ticketNotice = ticketingNotice(ticketing, language);
   const [selectionOpen, setSelectionOpen] = useState(false);
   /** Le nombre de billets qui viennent d'etre obtenus, ou 0 : pilote la modale. */
   const [obtainedCount, setObtainedCount] = useState(0);
@@ -116,7 +119,7 @@ export default function EventDetailScreen() {
     closedAt: event?.closed_at ?? null,
     endsAt: event?.end_date ?? null,
   };
-  const primaryAction = decidePrimaryAction(activityInput);
+  const primaryAction = decidePrimaryAction(activityInput, language);
   const closed = isActivityClosed(activityInput);
   /**
    * « Sortie terminee depuis le 11 decembre » (T2-C 5.3).
@@ -127,7 +130,7 @@ export default function EventDetailScreen() {
    * par le serveur ; a defaut, `end_date`.</p>
    */
   const closedSince = closed
-    ? t('events.closedSince', { what: activityKind === 'OUTING' ? t('events.outingClosed') : t('events.eventClosed'), date: formatDoualaDay(event?.closed_at ?? event?.end_date) })
+    ? t('events.closedSince', { what: activityKind === 'OUTING' ? t('events.outingClosed') : t('events.eventClosed'), date: formatDate(event?.closed_at ?? event?.end_date ?? '', language) })
     : null;
   /*
    * T2-C, decision de Daryl : un EVENEMENT n'a PAS de groupe de discussion en V1.
@@ -223,19 +226,19 @@ export default function EventDetailScreen() {
         }
       : isMissing
         ? {
-            title: 'Sortie introuvable',
+            title: t('events.notFound'),
             message: t('events.outingGone'),
             retry: undefined,
           }
         : {
-            title: 'Sortie indisponible',
+            title: t('events.unavailable'),
             message: t('events.outingLoadFailed'),
             retry: () => void eventQuery.refetch(),
           };
     return <View className="flex-1" style={{ backgroundColor: colors.background }}><ErrorState title={state.title} message={state.message} retry={state.retry} /></View>;
   }
 
-  const shareEvent = () => Share.share({ message: `${event.title}\n${new Date(event.start_date).toLocaleString('fr-FR')}` });
+  const shareEvent = () => Share.share({ message: `${event.title}\n${formatDateTime(event.start_date, language)}` });
   const canRegister = event.status === 'PUBLISHED';
   // C6 R2. Le trajet vers la sortie, dans YeYamo. La position vient du lieu
   // quand la sortie en designe un -- c'est la source la plus sure -- et sinon du
@@ -243,18 +246,18 @@ export default function EventDetailScreen() {
   const outingRouteHref = routeScreenHref({
     latitude: eventPlace?.lat ?? event.latitude ?? null,
     longitude: eventPlace?.lng ?? event.longitude ?? null,
-    label: eventPlace?.name ?? event.location ?? 'Lieu de la sortie',
+    label: eventPlace?.name ?? event.location ?? t('events.location'),
   });
   const locationLabel = eventPlace
     ? [eventPlace.name, eventPlace.address, eventPlace.city].filter(Boolean).join(' · ')
     : [event.location, event.address].filter(Boolean).join(' · ');
   const changeRegistration = () => {
     if (!canRegister) {
-      Alert.alert('Sortie en attente', 'Cette sortie doit d’abord être publiée par la modération avant de pouvoir accepter des participants.');
+      Alert.alert(t('events.pending'), t('events.awaitingApproval'));
       return;
     }
     registration.mutate(event.is_participating, {
-      onError: (error) => Alert.alert('Participation impossible', error instanceof Error ? error.message : t('places.tryLater')),
+      onError: (error) => Alert.alert(t('events.joinFailed'), getUserMessage(error)),
     });
   };
   const openOutingGroup = async () => {
@@ -264,15 +267,15 @@ export default function EventDetailScreen() {
       router.push(`/(chat)/${group.id}`);
     } catch (error) {
       const status = (error as { status?: number } | null)?.status;
-      Alert.alert('Groupe indisponible', status === 403
-        ? 'Votre participation doit être confirmée avant l’accès au groupe.'
-        : 'Le groupe de cette sortie est encore en cours de préparation. Réessayez dans un instant.');
+      Alert.alert(t('events.groupError'), status === 403
+        ? t('events.mustJoin')
+        : t('events.groupWait'));
     }
   };
   const addToCalendar = () => {
     const dates = `${event.start_date.replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')}/${event.end_date.replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')}`;
     const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${encodeURIComponent(dates)}&details=${encodeURIComponent(event.description ?? '')}`;
-    void Linking.openURL(url).catch(() => Alert.alert('Calendrier indisponible', "L'événement ne peut pas être ouvert dans le calendrier."));
+    void Linking.openURL(url).catch(() => Alert.alert(t('events.calendarFailed'), t('events.calendarBody')));
   };
 
   return (
@@ -293,11 +296,11 @@ export default function EventDetailScreen() {
                 disabled={toggleFavorite.isPending}
                 className="bg-black/50 w-10 h-10 rounded-full items-center justify-center"
                 accessibilityRole="button"
-                accessibilityLabel={favorite.data ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                accessibilityLabel={favorite.data ? t('experiences.removeFromFavorites') : t('common.addFavorite')}
               >
                 <Ionicons name={favorite.data ? 'heart' : 'heart-outline'} size={22} color="#FFFFFF" />
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => void shareEvent()} className="bg-black/50 w-10 h-10 rounded-full items-center justify-center" accessibilityRole="button" accessibilityLabel="Partager la sortie">
+              <TouchableOpacity onPress={() => void shareEvent()} className="bg-black/50 w-10 h-10 rounded-full items-center justify-center" accessibilityRole="button" accessibilityLabel={t('events.shareOuting')}>
                 <Ionicons name="share-outline" size={22} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
@@ -337,10 +340,10 @@ export default function EventDetailScreen() {
           {/* Date Badge */}
           <View className="absolute top-4 left-4 bg-[#EF4444] rounded-2xl items-center justify-center px-3 py-2">
             <Text className="text-2xl font-bold text-white">
-              {new Date(event.start_date).getDate()}
+              {formatDayBadge(event.start_date)}
             </Text>
             <Text className="text-xs font-semibold uppercase text-white">
-              {new Date(event.start_date).toLocaleDateString('fr-FR', { month: 'short' })}
+              {formatMonthBadge(event.start_date, language)}
             </Text>
           </View>
         </View>
@@ -365,11 +368,11 @@ export default function EventDetailScreen() {
                 }}
                 authUserId={event.organizer_auth_user_id}
                 profileId={organiser.data?.profileId ?? null}
-                displayName={organiser.data?.displayName ?? 'Organisateur'}
+                displayName={organiser.data?.displayName ?? t('events.organizer')}
                 avatarUrl={organiser.data?.avatarUrl ?? null}
                 certified={organiser.data?.certified === true}
                 deleted={organiser.data?.accountState === 'DELETED'}
-                role="Organisateur"
+                role={t('events.organizer')}
               />
             </View>
           ) : null}
@@ -379,7 +382,7 @@ export default function EventDetailScreen() {
           {organisingPartner.data ? <View className="mb-3 flex-row items-center gap-2">
             <Ionicons name="business-outline" size={18} color={colors.textSecondary} />
             <Text style={{ color: colors.textSecondary }} className="text-sm">
-              Organise par {organisingPartner.data.name}
+              {t('events.organizedBy', { name: organisingPartner.data.name })}
             </Text>
           </View> : null}
           {event.proposed_place_status === 'PENDING' ? <Text className="mb-3 text-xs" style={{ color: colors.textMuted }}>
@@ -390,8 +393,8 @@ export default function EventDetailScreen() {
           {outingRouteHref ? <PostActionButton
             className="mb-4"
             variant="secondary"
-            label="Voir le trajet"
-            accessibilityLabel="Voir le trajet vers cette sortie"
+            label={t('places.seeRoute')}
+            accessibilityLabel={t('events.route')}
             icon="navigation"
             onPress={() => router.push(outingRouteHref)}
           /> : null}
@@ -410,12 +413,7 @@ export default function EventDetailScreen() {
           <View className="flex-row items-center gap-2 mb-4">
             <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
             <Text style={{ color: colors.text }} className=" text-sm">
-              {new Date(event.start_date).toLocaleDateString('fr-FR', { 
-                weekday: 'short', 
-                day: 'numeric', 
-                month: 'short', 
-                year: 'numeric' 
-              })} • {event.start_time}
+              {formatDate(event.start_date, language)} • {event.start_time}
             </Text>
           </View>
 
@@ -434,7 +432,7 @@ export default function EventDetailScreen() {
             <View className="flex-row items-center gap-2 mb-5">
               <Ionicons name="people-outline" size={18} color={colors.textSecondary} />
               <Text style={{ color: colors.text }} className=" text-sm">
-                {event.participants_count} inscription(s) confirmée(s){event.remaining_capacity !== undefined ? ` · ${event.remaining_capacity} place(s) restante(s)` : ''}
+                {t('events.confirmed', { count: event.participants_count })}{event.remaining_capacity != null ? ' · ' + t('tickets.remaining', { count: event.remaining_capacity }) : ''}
               </Text>
             </View>
           ) : null}
@@ -465,8 +463,8 @@ export default function EventDetailScreen() {
                   <View className="flex-1">
                     <Text style={{ color: colors.text }} className="font-semibold text-base mb-1">{ticket.name}</Text>
                     <Text style={{ color: colors.textSecondary }} className="text-sm">
-                      {ticket.price === 0 ? 'Gratuit' : `${ticket.price.toLocaleString('fr-FR')} ${ticketing.currency ?? 'FCFA'}`}
-                      {ticket.available && ticket.remaining > 0 ? ` · ${ticket.remaining} place${ticket.remaining > 1 ? 's' : ''} restante${ticket.remaining > 1 ? 's' : ''}` : ' · complet'}
+                      {ticket.price === 0 ? t('common.free') : `${formatNumber(ticket.price, language)} ${ticketing.currency ?? 'FCFA'}`}
+                      {ticket.available && ticket.remaining > 0 ? ' · ' + t('tickets.remaining', { count: ticket.remaining }) : ' · ' + t('tickets.soldOut')}
                     </Text>
                   </View>
                 </View>
@@ -583,9 +581,9 @@ export default function EventDetailScreen() {
                 </View>
               </View>
               <View className="my-4 flex-row justify-between">
-                <TicketingMetric label={t('events.fromPrice')} value={formatPrice(Math.min(...ticketing.tickets.filter((ticket) => ticket.available).map((ticket) => ticket.price)))} />
-                <TicketingMetric label="Types" value={String(ticketing.tickets.filter((ticket) => ticket.available).length)} />
-                <TicketingMetric label="Places restantes" value={ticketing.tickets.reduce((total, ticket) => total + (ticket.available ? ticket.remaining : 0), 0).toLocaleString('fr-FR')} />
+                <TicketingMetric label={t('events.fromPrice')} value={formatPrice(Math.min(...ticketing.tickets.filter((ticket) => ticket.available).map((ticket) => ticket.price)), language)} />
+                <TicketingMetric label={t('tickets.types')} value={String(ticketing.tickets.filter((ticket) => ticket.available).length)} />
+                <TicketingMetric label={t('tickets.placesLeft')} value={formatNumber(ticketing.tickets.reduce((total, ticket) => total + (ticket.available ? ticket.remaining : 0), 0), language)} />
               </View>
               {/* T2-D 2.2. L'action PRINCIPALE d'une page de détail garde sa
                   pleine largeur, mais dans la même famille visuelle que les
@@ -599,7 +597,7 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
-          <View className="mb-5"><View className="mb-2 flex-row items-center justify-between"><Text className="text-lg font-bold" style={{ color: colors.text }}>{t('events.verifiedReviews')}</Text><TouchableOpacity onPress={() => setReviewComposerOpen(true)}><Text className="font-semibold" style={{ color: colors.primary }}>{t('events.leaveReview')}</Text></TouchableOpacity></View><Text className="text-sm" style={{ color: colors.textSecondary }}>{verifiedReviews.aggregate.data?.averageRating?.toFixed(1) ?? '—'} · {t('places.reviewsCount', { count: verifiedReviews.aggregate.data?.count ?? 0 })}</Text>{verifiedReviews.reviews.data?.content.map((review) => <View key={review.id} className="mt-3 rounded-xl border p-3" style={{ borderColor: colors.border, backgroundColor: colors.card }}><Text className="font-semibold" style={{ color: colors.text }}>{t('events.verifiedUserRating', { rating: review.rating })}</Text>{review.comment ? <Text className="mt-1 text-sm" style={{ color: colors.textSecondary }}>{review.comment}</Text> : null}<TouchableOpacity onPress={() => void reviewsApi.report(review.id).then(() => Alert.alert('Signalement envoyé', t('places.reportSentBody'))).catch((error) => Alert.alert('Signalement impossible', error instanceof Error ? error.message : t('places.tryLater')))} className="mt-2 self-start"><Text className="text-xs font-semibold text-[#EF4444]">{t('places.report')}</Text></TouchableOpacity></View>)}</View>
+          <View className="mb-5"><View className="mb-2 flex-row items-center justify-between"><Text className="text-lg font-bold" style={{ color: colors.text }}>{t('events.verifiedReviews')}</Text><TouchableOpacity onPress={() => setReviewComposerOpen(true)}><Text className="font-semibold" style={{ color: colors.primary }}>{t('events.leaveReview')}</Text></TouchableOpacity></View><Text className="text-sm" style={{ color: colors.textSecondary }}>{formatDecimal(verifiedReviews.aggregate.data?.averageRating, language)} · {t('places.reviewsCount', { count: verifiedReviews.aggregate.data?.count ?? 0 })}</Text>{verifiedReviews.reviews.data?.content.map((review) => <View key={review.id} className="mt-3 rounded-xl border p-3" style={{ borderColor: colors.border, backgroundColor: colors.card }}><Text className="font-semibold" style={{ color: colors.text }}>{t('events.verifiedUserRating', { rating: review.rating })}</Text>{review.comment ? <Text className="mt-1 text-sm" style={{ color: colors.textSecondary }}>{review.comment}</Text> : null}<TouchableOpacity onPress={() => void reviewsApi.report(review.id).then(() => Alert.alert(t('places.reportSent'), t('places.reportSentBody'))).catch((error) => Alert.alert(t('places.reportFailed'), getUserMessage(error)))} className="mt-2 self-start"><Text className="text-xs font-semibold text-[#EF4444]">{t('places.report')}</Text></TouchableOpacity></View>)}</View>
 
           {/* Événements similaires Section */}
           <View className="mb-5">
@@ -642,10 +640,7 @@ export default function EventDetailScreen() {
                       {similarEvent.title}
                     </Text>
                     <Text style={{ color: colors.textSecondary }} className=" text-xs mt-0.5">
-                      {new Date(similarEvent.start_date).toLocaleDateString('fr-FR', {
-                        day: 'numeric',
-                        month: 'short'
-                      })}
+                      {formatDayMonth(similarEvent.start_date, language)}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -684,7 +679,7 @@ export default function EventDetailScreen() {
             <View className="flex-row items-center">
               <Icon library="feather" name="check-circle" size={22} color={colors.primary} />
               <Text className="ml-3 text-lg font-extrabold" style={{ color: colors.text }}>
-                {obtainedCount > 1 ? 'Billets obtenus' : 'Billet obtenu'}
+                {t('tickets.received', { count: obtainedCount })}
               </Text>
             </View>
             <Text className="mt-3 text-sm leading-5" style={{ color: colors.textSecondary }}>

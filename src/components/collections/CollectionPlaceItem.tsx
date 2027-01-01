@@ -1,9 +1,10 @@
+import { formatDate, formatDecimal } from '@/features/language/format';
 // Item de lieu dans une collection
 import { View, Text, TouchableOpacity, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { CollectionPlace } from '@/features/collections/types';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useT, useAppLanguage } from '@/features/language/useT';
+import { useTypedT as useT, useAppLanguage } from '@/features/language/useT';
 import { categoryLabel } from '@/features/places/place-cover';
 
 interface CollectionPlaceItemProps {
@@ -43,7 +44,7 @@ export function CollectionPlaceItem({ place, onPress, onTogglePriority }: Collec
         <View className="flex-row items-center">
           <Ionicons name="star" size={14} color="#F59E0B" />
           <Text className="text-sm ml-1" style={{ color: colors.text }}>
-            {place.rating.toFixed(1)}
+            {formatDecimal(Number(place.rating.toFixed(1)), language)}
           </Text>
           <Text className="text-sm ml-1" style={{ color: colors.textSecondary }}>
             ({t('places.reviewsCount', { count: place.reviews_count })})
@@ -52,7 +53,7 @@ export function CollectionPlaceItem({ place, onPress, onTogglePriority }: Collec
 
         {place.added_at && (
           <Text className="text-xs mt-1" style={{ color: colors.textSecondary }}>
-            Enregistré le {new Date(place.added_at).toLocaleDateString('fr-FR')}
+            {t('collections.savedOn', { date: formatDate(place.added_at, language) })}
           </Text>
         )}
       </View>

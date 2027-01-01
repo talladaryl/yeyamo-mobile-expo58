@@ -6,7 +6,7 @@ import { useYeyamoMediaPicker, YeyamoMediaPickerError } from '@/components/media
 import { uploadPhotosInPairs } from '@/features/partner-shared/media-photos';
 import { mediaThumbnailUrl } from '@/services/api/contracts';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 /** Une couverture et quatre autres : la même borne que le serveur (P2 a). */
 export const MAX_PLACE_PHOTOS = 5;
@@ -171,7 +171,7 @@ export function PlacePhotosEditor({
             <Image source={{ uri: mediaThumbnailUrl(mediaId) }} style={{ width: '100%', height: 112 }} contentFit="cover" />
             {index === 0 ? (
               <View className="absolute left-2 top-2 px-2 py-1" style={{ borderRadius: 12, backgroundColor: colors.primary }}>
-                <Text className="text-[10px] font-extrabold" style={{ color: '#FFFFFF' }}>Couverture</Text>
+                <Text className="text-[10px] font-extrabold" style={{ color: '#FFFFFF' }}>{t('places.cover')}</Text>
               </View>
             ) : null}
             <View className="flex-row items-center justify-between px-2 py-2">
@@ -194,7 +194,7 @@ export function PlacePhotosEditor({
                   accessibilityRole="button"
                   accessibilityLabel={t('places.setPhotoAsCover', { number: index + 1 })}
                 >
-                  <Text className="text-[11px] font-bold" style={{ color: colors.primary }}>Couverture</Text>
+                  <Text className="text-[11px] font-bold" style={{ color: colors.primary }}>{t('places.cover')}</Text>
                 </TouchableOpacity>
               ) : (
                 <View className="flex-1" />
@@ -222,7 +222,7 @@ export function PlacePhotosEditor({
               accessibilityRole="button"
               accessibilityLabel={t('places.removePhoto', { number: index + 1 })}
             >
-              <Text className="text-xs font-bold" style={{ color: colors.primary }}>Retirer</Text>
+              <Text className="text-xs font-bold" style={{ color: colors.primary }}>{t('places.remove')}</Text>
             </TouchableOpacity>
           </View>
         ))}

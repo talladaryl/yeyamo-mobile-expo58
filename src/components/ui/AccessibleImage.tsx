@@ -2,7 +2,7 @@ import { Image as ExpoImage, ImageSource } from 'expo-image';
 import { View, Text } from 'react-native';
 import { useState } from 'react';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 interface AccessibleImageProps {
   source: ImageSource;

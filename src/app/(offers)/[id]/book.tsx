@@ -14,9 +14,9 @@ import { amountDue } from '@/features/offers/deposit';
 import { buyerAmountDue, paymentsClosedNotice } from '@/features/payments/payments';
 import ENV from '@/config/env';
 import { conditionsSentence } from '@/features/offers/cancellation';
-import { formatDoualaDateTime, formatDoualaTime, formatPrice } from '@/features/partner-shared/douala-time';
+import { formatDateTime, formatTime, formatPrice } from '@/features/language/format';
 import type { MyBooking } from '@/features/offers/offers.types';
-import { useT, useAppLanguage } from '@/features/language/useT';
+import { useTypedT as useT, useAppLanguage } from '@/features/language/useT';
 
 /** Les états depuis lesquels le paiement ne bougera plus. */
 const SETTLED = ['CONFIRMED', 'CANCELLED', 'COMPLETED', 'CHECKED_IN', 'NO_SHOW', 'CANCELLED_LATE'];
@@ -42,7 +42,7 @@ export default function BookOfferScreen() {
   const [created, setCreated] = useState<MyBooking | null>(null);
   const [shouldPoll, setShouldPoll] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ cause: unknown } | null>(null);
   /**
    * La clé d'idempotence de la tentative en cours.
    *
@@ -72,7 +72,7 @@ export default function BookOfferScreen() {
     return (
       <SafeScreen>
         <ErrorState
-          title="Offre indisponible"
+          title={t('offers.unavailable')}
           message={t('offers.oneLoadFailed')}
           retry={() => void query.refetch()}
         />
@@ -131,7 +131,7 @@ export default function BookOfferScreen() {
         setShouldPoll(true);
       }
     } catch (error) {
-      setFailure(getUserMessage(error));
+      setFailure({ cause: error });
     }
   };
 
@@ -150,7 +150,7 @@ export default function BookOfferScreen() {
         <TouchableOpacity
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Retour"
+          accessibilityLabel={t('common.back')}
           className="mr-3 h-11 w-11 items-center justify-center rounded-full"
           style={{ backgroundColor: colors.elevated }}
         >
@@ -172,13 +172,13 @@ export default function BookOfferScreen() {
             <Line
               label={t('offers.slot')}
               value={slot
-                ? `${formatDoualaDateTime(slot.startsAt)} → ${formatDoualaTime(slot.endsAt)}`
+                ? `${formatDateTime(slot.startsAt, language)} → ${formatTime(slot.endsAt, language)}`
                 : t('offers.slotNotFound')}
             />
-            <Line label={table ? 'Couverts' : 'Personnes'} value={String(partySize)} />
+            <Line label={table ? t('offers.covers') : t('offers.people')} value={String(partySize)} />
             <Line
-              label={free ? t('offers.toPay') : table ? 'Acompte' : t('offers.toPay')}
-              value={free ? 'Gratuit' : formatPrice(due)}
+              label={free ? t('offers.toPay') : table ? t('offers.deposit') : t('offers.toPay')}
+              value={free ? t('common.free') : formatPrice(due, language)}
             />
           </View>
           {table && !free ? (
@@ -274,7 +274,7 @@ export default function BookOfferScreen() {
 
         {failure ? (
           <View className="mt-4 p-3.5" style={{ borderRadius: 12, backgroundColor: colors.dangerSoft }}>
-            <Text className="text-sm" style={{ color: colors.danger }}>{failure}</Text>
+            <Text className="text-sm" style={{ color: colors.danger }}>{getUserMessage(failure.cause)}</Text>
             <View className="mt-3">
               <Button label={t('common.retry')} variant="outline" onPress={retry} />
             </View>
@@ -284,7 +284,7 @@ export default function BookOfferScreen() {
         {pending && !timedOut ? (
           <Status
             color="#F59E0B"
-            title="Paiement en attente"
+            title={t('events.paymentPendingTitle')}
             detail={t('offers.confirmOnPhone')}
           />
         ) : null}
@@ -293,7 +293,7 @@ export default function BookOfferScreen() {
           <View>
             <Status
               color={colors.primary}
-              title="Confirmation trop longue"
+              title={t('offers.confirmationDelayed')}
               detail={t('offers.paymentPending')}
             />
             <View className="mt-3">
@@ -339,18 +339,18 @@ export default function BookOfferScreen() {
             <Text className="mt-3 text-center text-xl font-extrabold" style={{ color: colors.text }}>{t('offers.bookingConfirmed')}</Text>
             {booking ? (
               <View className="mt-4 gap-2">
-                <Line label="Offre" value={offer.title} />
-                {slot ? <Line label="Date" value={`${formatDoualaDateTime(slot.startsAt)} → ${formatDoualaTime(slot.endsAt)}`} /> : null}
+                <Line label={t('offers.offer')} value={offer.title} />
+                {slot ? <Line label={t('events.date')} value={`${formatDateTime(slot.startsAt, language)} → ${formatTime(slot.endsAt, language)}`} /> : null}
                 <Line label={t('offers.quantity')} value={String(partySize)} />
                 {/* Règle de CP : les paiements sont fermés, donc une offre payante
                     se règle sur place. Une offre réellement gratuite ne dit rien. */}
-                {payableOnSite > 0 ? <Line label={t('offers.amountOnSite')} value={formatPrice(payableOnSite)} /> : null}
+                {payableOnSite > 0 ? <Line label={t('offers.amountOnSite')} value={formatPrice(payableOnSite, language)} /> : null}
                 <Line label={t('offers.reference')} value={booking.reference} />
               </View>
             ) : null}
             <View className="mt-5 gap-3">
               <Button label={t('offers.seeMyBookings')} onPress={() => router.replace('/(profile)/reservations')} />
-              <Button label="Fermer" variant="secondary" onPress={() => router.back()} />
+              <Button label={t('common.close')} variant="secondary" onPress={() => router.back()} />
             </View>
           </View>
         </View>

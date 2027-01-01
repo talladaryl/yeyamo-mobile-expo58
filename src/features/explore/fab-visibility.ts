@@ -83,9 +83,26 @@ export function useFabMasque(scrollY: number, isScrolling: boolean): boolean {
   const [masque, setMasque] = useState(false);
 
   useEffect(() => {
-    const prochain = faudraitMasquer({ scrollY, precedent: precedent.current, isScrolling, masque });
-    if (Math.abs(scrollY - precedent.current) > FAB_GESTE_MINIMAL) precedent.current = scrollY;
+    // Le relâchement précède parfois l'inertie de quelques millisecondes.
+    // Une pause, même doigt posé, doit aussi rendre le bouton accessible.
+    if (scrollY <= FAB_ZONE_HAUTE) {
+      precedent.current = scrollY;
+      setMasque(false);
+      return;
+    }
+    const prochain = isScrolling
+      ? faudraitMasquer({ scrollY, precedent: precedent.current, isScrolling, masque })
+      : masque;
+    if (!isScrolling || (prochain ? scrollY > precedent.current : scrollY < precedent.current)) {
+      precedent.current = scrollY;
+    }
     if (prochain !== masque) setMasque(prochain);
+    if (!prochain) return;
+    const timer = setTimeout(() => {
+      precedent.current = scrollY;
+      setMasque(false);
+    }, isScrolling ? 180 : 60);
+    return () => clearTimeout(timer);
   }, [isScrolling, masque, scrollY]);
 
   return masque;

@@ -208,7 +208,13 @@
       "passwordTooShort": {
         "one": "{{count}} caractères minimum ({{typed}} saisi).",
         "other": "{{count}} caractères minimum ({{typed}} saisis)."
-      }
+      },
+      "structure": "Structure",
+      "finalStep": "Finalisation",
+      "tradeName": "Nom commercial (facultatif)",
+      "publicName": "Nom visible",
+      "countryCode": "Code pays",
+      "manager": "Responsable"
     },
     "forgot": {
       "title": "Mot de passe oublié ?",
@@ -256,6 +262,27 @@
     },
     "pickers": {
       "phone": "Téléphone"
+    },
+    "optionalCity": "Ville (facultatif)",
+    "businessTypes": {
+      "INDIVIDUAL": "Particulier",
+      "ARTISAN": "Artisan",
+      "ARTIST": "Artiste",
+      "CULTURAL_EXPERT": "Guide ou expert culturel",
+      "COMPANY": "Entreprise",
+      "BUSINESS": "Commerce",
+      "TOURISM_OPERATOR": "Opérateur touristique",
+      "ASSOCIATION": "Association",
+      "CULTURAL_ASSOCIATION": "Association culturelle",
+      "MUSEUM": "Musée",
+      "PUBLIC_ORGANIZATION": "Organisme public"
+    },
+    "validation": {
+      "displayName": "Entre 2 et 50 caractères, au moins une lettre, et aucun « @ ».",
+      "login": "Saisissez un e-mail ou un numéro de téléphone valide.",
+      "loginPassword": "Le mot de passe doit contenir au moins 8 caractères.",
+      "code": "Saisissez le code à 6 chiffres.",
+      "phone": "Saisissez un numéro de téléphone valide."
     }
   },
   "chat": {
@@ -288,7 +315,8 @@
     "visibilityPrivate": "Privée",
     "visibilityPrivateHint": "Seulement vous",
     "visibilityPublic": "Publique",
-    "visibilityPublicHint": "Visible pour tous les utilisateurs"
+    "visibilityPublicHint": "Visible pour tous les utilisateurs",
+    "savedOn": "Enregistré le {date}"
   },
   "comments": {
     "title": "Commentaires",
@@ -317,7 +345,11 @@
     "filter": "Filtrer",
     "share": "Partager",
     "seeAll": "Voir tout",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "unavailable": "Indisponible",
+    "free": "Gratuit",
+    "addFavorite": "Ajouter aux favoris",
+    "continue": "Continuer"
   },
   "create": {
     "chooseType": "Que souhaitez-vous créer ?",
@@ -433,9 +465,33 @@
     "totalFromBackend": "Total confirmé par le backend",
     "validateOnPhone": "Validez le paiement sur votre téléphone en composant votre code secret.",
     "verifiedReviews": "Avis vérifiés",
-    "verifiedUserRating": "Utilisateur vérifié · {rating}/5"
+    "verifiedUserRating": "Utilisateur vérifié · {rating}/5",
+    "notFound": "Sortie introuvable",
+    "unavailable": "Sortie indisponible",
+    "location": "Lieu de la sortie",
+    "pending": "Sortie en attente",
+    "awaitingApproval": "Cette sortie doit d’abord être publiée par la modération avant de pouvoir accepter des participants.",
+    "joinFailed": "Participation impossible",
+    "groupError": "Groupe indisponible",
+    "mustJoin": "Votre participation doit être confirmée avant l’accès au groupe.",
+    "groupWait": "Le groupe de cette sortie est encore en cours de préparation. Réessayez dans un instant.",
+    "calendarFailed": "Calendrier indisponible",
+    "calendarBody": "L'événement ne peut pas être ouvert dans le calendrier.",
+    "shareOuting": "Partager la sortie",
+    "organizedBy": "Organisé par {name}",
+    "route": "Voir le trajet vers cette sortie",
+    "confirmed": {
+      "one": "{{count}} inscription confirmée",
+      "other": "{{count}} inscriptions confirmées"
+    },
+    "leave": "Se désinscrire",
+    "joinOuting": "Rejoindre la sortie",
+    "viewEvent": "Voir l'événement"
   },
   "experiences": {
+    "easy": "Facile",
+    "moderate": "Modérée",
+    "hard": "Difficile",
     "about": "À propos",
     "advanced": "Avancé",
     "beginner": "Débutant",
@@ -468,7 +524,8 @@
     "shareExperience": "Partager l’expérience",
     "shareMessage": "{title} — https://yeyamo.com/experiences/{id}",
     "verifiedReviews": "Avis vérifiés",
-    "verifiedUserRating": "Utilisateur vérifié · {rating}/5"
+    "verifiedUserRating": "Utilisateur vérifié · {rating}/5",
+    "group": "Groupe"
   },
   "explore": {
     "advanced": {
@@ -953,7 +1010,10 @@
       "culture": "Culture",
       "artwork": "Œuvres",
       "artisan": "Artisans"
-    }
+    },
+    "placesUnavailable": "Lieux indisponibles",
+    "traditions": "Traditions",
+    "visitRegion": "Explorez {region}"
   },
   "feed": {
     "noContent": "Aucun contenu disponible",
@@ -1051,7 +1111,19 @@
     "tickTermsFirst": "Cochez les conditions d’annulation pour continuer.",
     "toBook": "À réserver",
     "toBookSubtitle": "Activités et tables, créneau par créneau",
-    "toPay": "À payer"
+    "toPay": "À payer",
+    "unavailable": "Offre indisponible",
+    "listUnavailable": "Offres indisponibles",
+    "confirmationDelayed": "Confirmation trop longue",
+    "offer": "Offre",
+    "table": "Table",
+    "covers": "Couverts",
+    "people": "Personnes",
+    "deposit": "Acompte",
+    "availableCovers": {
+      "one": "{{count}} couvert",
+      "other": "{{count}} couverts"
+    }
   },
   "onboarding": {
     "welcome": "Bienvenue sur YeYamo",
@@ -1087,9 +1159,14 @@
     "step3SampleTitle": "Sortie à la plage de Kribi",
     "step3SampleDate": "Sam. 18 mai · 15h00",
     "step3FestivalDate": "24–26 mai · Foumban",
-    "logoTaglineShort": "YeYamo, je découvre mon pays"
+    "logoTaglineShort": "YeYamo, je découvre mon pays",
+    "startTour": "Commencer la présentation",
+    "sampleTime": "{city} · il y a 2 h"
   },
   "places": {
+    "categoryMissing": "Non précisée",
+    "loadingCategories": "Chargement des catégories…",
+    "chooseCategory": "Choisir une catégorie",
     "addCover": "Ajouter la couverture",
     "addCoverPhoto": "Ajoutez une photo de couverture",
     "addPhoto": "Ajouter une photo",
@@ -1161,7 +1238,13 @@
     "upToPhotos": "Jusqu’à {max} photos.",
     "verifiedUser": "Utilisateur vérifié",
     "website": "Site web",
-    "withoutPhoto": "{category}, sans photo"
+    "withoutPhoto": "{category}, sans photo",
+    "unavailable": "Lieu indisponible",
+    "openHours": "Ouvert • {hours}",
+    "available": {
+      "one": "{{count}} place disponible",
+      "other": "{{count}} places disponibles"
+    }
   },
   "profile": {
     "myProfile": "Mon profil",
@@ -1406,7 +1489,36 @@
     "noPaymentAsked": "Aucun paiement ne vous sera demandé.",
     "quantity": "Quantité",
     "removeOne": "Retirer un billet",
-    "total": "Total"
+    "total": "Total",
+    "remaining": {
+      "one": "{{count}} place restante",
+      "other": "{{count}} places restantes"
+    },
+    "soldOut": "Épuisé",
+    "types": "Types",
+    "placesLeft": "Places restantes",
+    "received": {
+      "one": "Billet obtenu",
+      "other": "Billets obtenus"
+    },
+    "stockUnavailable": "Stock indisponible",
+    "orderFailed": "Commande impossible",
+    "unavailable": "Billet indisponible",
+    "checkStopped": "Vérification interrompue",
+    "checkBody": "Le statut du paiement n’a pas pu être vérifié. Réessayez dans un instant.",
+    "viewAll": "Voir mes billets",
+    "booked": "{quantity} billets réservés",
+    "classic": "Classique",
+    "soldOutBody": "Tous les billets de cet événement ont trouvé preneur.",
+    "salesClosed": "Ventes terminées",
+    "salesClosedBody": "La vente des billets est close pour cet événement.",
+    "notOpen": "Ventes pas encore ouvertes",
+    "notOpenBody": "La vente commencera prochainement. Revenez un peu plus tard.",
+    "none": "Aucun billet proposé",
+    "noneBody": "L'organisateur n'a pas mis de billet en vente pour cet événement.",
+    "loading": "Chargement des billets…",
+    "salesUnavailable": "Billetterie indisponible",
+    "noAvailable": "Aucun billet disponible"
   },
   "ui": {
     "certifiedPartner": "Compte partenaire certifié",
@@ -1428,6 +1540,7 @@
     "retryLoading": "Réessayer de charger la page",
     "searchIn": "Rechercher dans {label}",
     "select": "Sélectionner",
-    "technicalDetail": "Détail technique"
+    "technicalDetail": "Détail technique",
+    "noMatch": "Aucun résultat pour « {search} »."
   }
 }

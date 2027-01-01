@@ -1,3 +1,5 @@
+import { categoryLabel } from '@/features/places/place-cover';
+import { getUserMessage } from '@/services/api/errors';
 import { ActivityIndicator, Alert, Modal, View, Text, ScrollView, TouchableOpacity, Dimensions, Share } from 'react-native';
 import { useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
@@ -14,8 +16,8 @@ import { ErrorState, LoadingState } from '@/components/ui/ViewStates';
 import { routeScreenHref } from '@/features/maps/directions';
 import { MediaCarousel, type CarouselMediaItem } from '@/components/media/MediaCarousel';
 import { mediaContentUrl, mediaThumbnailUrl } from '@/services/api/contracts';
-import { useT, useAppLanguage } from '@/features/language/useT';
-import { formatDayMonthYear } from '@/features/language/format';
+import { useTypedT as useT, useAppLanguage } from '@/features/language/useT';
+import { formatDayMonthYear, formatDecimal, formatNumber, formatDateTime } from '@/features/language/format';
 
 const { width } = Dimensions.get('window');
 
@@ -44,7 +46,7 @@ export default function PlaceDetailScreen() {
   }
 
   if (!place) {
-    return <View className="flex-1" style={{ backgroundColor: colors.background }}><ErrorState title="Lieu indisponible" message={t('places.loadFailed')} retry={() => void refetchPlace()} /></View>;
+    return <View className="flex-1" style={{ backgroundColor: colors.background }}><ErrorState title={t('places.unavailable')} message={t('places.loadFailed')} retry={() => void refetchPlace()} /></View>;
   }
 
   // C6 R2. L'itineraire reste dans YeYamo : l'ecran de trajet trace la route
@@ -130,14 +132,14 @@ export default function PlaceDetailScreen() {
           <View className="flex-row items-start justify-between mt-4 mb-3">
             <View className="flex-1">
               <Text style={{ color: colors.text }} className=" text-2xl font-bold mb-1">{place.name}</Text>
-              <Text style={{ color: colors.textSecondary }} className=" text-sm">{place.category} • {place.city}</Text>
+              <Text style={{ color: colors.textSecondary }} className=" text-sm">{categoryLabel({ slug: place.category, name: place.categoryName ?? place.category }, language)} • {place.city}</Text>
             </View>
           </View>
 
           {/* Rating */}
           <View className="flex-row items-center gap-1 mb-4">
             <Ionicons name="star" size={18} color="#F59E0B" />
-            <Text style={{ color: colors.text }} className=" text-base font-semibold">{verifiedReviews.aggregate.data?.averageRating?.toFixed(1) ?? place.rating?.toFixed(1) ?? '—'}</Text>
+            <Text style={{ color: colors.text }} className=" text-base font-semibold">{formatDecimal(verifiedReviews.aggregate.data?.averageRating ?? place.rating, language)}</Text>
             <Text style={{ color: colors.textSecondary }} className=" text-sm">{t('places.reviewsCount', { count: verifiedReviews.aggregate.data?.count ?? place.reviews_count ?? 0 })}</Text>
           </View>
 
@@ -150,14 +152,14 @@ export default function PlaceDetailScreen() {
           {/* Opening Hours */}
           <View className="flex-row items-center gap-2 mb-5">
             <Ionicons name="time-outline" size={20} color={colors.textSecondary} />
-            <Text style={{ color: colors.text }} className=" text-sm">Ouvert • {place.opening_hours}</Text>
+            <Text style={{ color: colors.text }} className=" text-sm">{t('places.openHours', { hours: place.opening_hours ?? '' })}</Text>
           </View>
 
           {/* The place contract does not promise a nightly rate. Show pricing only
               when all three fields are actually supplied by the backend. */}
           {place.price_from !== undefined && place.price_to !== undefined && place.currency ? <View className="rounded-2xl border p-4 mb-5" style={{ backgroundColor: colors.card, borderColor: colors.border }}>
             <Text style={{ color: colors.textSecondary }} className=" text-xs mb-1">{t('places.priceRangeTitle')}</Text>
-            <Text style={{ color: colors.text }} className=" text-xl font-bold">{place.price_from.toLocaleString()} - {place.price_to.toLocaleString()} {place.currency}</Text>
+            <Text style={{ color: colors.text }} className=" text-xl font-bold">{formatNumber(place.price_from, language)} - {formatNumber(place.price_to, language)} {place.currency}</Text>
           </View> : null}
 
           {/* Action Buttons */}
@@ -221,7 +223,7 @@ export default function PlaceDetailScreen() {
                       ))}
                     </View>
                     {review.comment ? <Text style={{ color: colors.textSecondary }} className=" text-sm leading-5">{review.comment}</Text> : null}
-                    {review.userId ? <TouchableOpacity onPress={() => void reviewsApi.report(String(review.id)).then(() => Alert.alert(t('places.reportSent'), t('places.reportSentBody'))).catch((error) => Alert.alert(t('places.reportFailed'), error instanceof Error ? error.message : t('places.tryLater')))} className="mt-2 self-start"><Text className="text-xs font-semibold text-[#EF4444]">{t('places.report')}</Text></TouchableOpacity> : null}
+                    {review.userId ? <TouchableOpacity onPress={() => void reviewsApi.report(String(review.id)).then(() => Alert.alert(t('places.reportSent'), t('places.reportSentBody'))).catch((error) => Alert.alert(t('places.reportFailed'), getUserMessage(error)))} className="mt-2 self-start"><Text className="text-xs font-semibold text-[#EF4444]">{t('places.report')}</Text></TouchableOpacity> : null}
                     {review.photos && review.photos.length > 0 && (
                       <View className="flex-row gap-2 mt-2">
                         {review.photos.map((photo: string, idx: number) => (
@@ -342,13 +344,13 @@ export default function PlaceDetailScreen() {
           <View className="rounded-t-3xl p-5" style={{ backgroundColor: colors.card }}>
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="text-lg font-bold" style={{ color: colors.text }}>{t('places.chooseActivity')}</Text>
-              <TouchableOpacity onPress={() => setActivityPickerOpen(false)} accessibilityLabel="Fermer"><Ionicons name="close" size={24} color={colors.text} /></TouchableOpacity>
+              <TouchableOpacity onPress={() => setActivityPickerOpen(false)} accessibilityLabel={t('common.close')}><Ionicons name="close" size={24} color={colors.text} /></TouchableOpacity>
             </View>
             <ScrollView style={{ maxHeight: 360 }}>
               {availableActivities.map((activity) => (
                 <TouchableOpacity key={activity.id} onPress={() => openBooking(activity.activityId)} className="mb-3 rounded-xl border p-4" style={{ borderColor: colors.border }}>
-                  <Text className="font-semibold" style={{ color: colors.text }}>{new Date(activity.startsAt).toLocaleString()}</Text>
-                  <Text className="mt-1 text-sm" style={{ color: colors.textSecondary }}>{activity.available} place(s) disponible(s) · {activity.unitPrice.toLocaleString()} {activity.currency ?? ''}</Text>
+                  <Text className="font-semibold" style={{ color: colors.text }}>{formatDateTime(activity.startsAt, language)}</Text>
+                  <Text className="mt-1 text-sm" style={{ color: colors.textSecondary }}>{t('places.available', { count: activity.available })} · {formatNumber(activity.unitPrice, language)} {activity.currency ?? ''}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>

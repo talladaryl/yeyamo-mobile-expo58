@@ -1,3 +1,4 @@
+import { getUserMessage } from '@/services/api/errors';
 import { ActivityIndicator, Alert, View, Text, ScrollView, TouchableOpacity, Dimensions, Share } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Image } from 'expo-image';
@@ -14,8 +15,8 @@ import { reviewsApi, usePublicReviews } from '@/features/reviews/reviews.api';
 import { CreateVerifiedReviewSheet } from '@/components/reviews/CreateVerifiedReviewSheet';
 import { MediaCarousel, type CarouselMediaItem } from '@/components/media/MediaCarousel';
 import { mediaThumbnailUrl } from '@/services/api/contracts';
-import { useT, useAppLanguage } from '@/features/language/useT';
-import { formatNumber } from '@/features/language/format';
+import { useTypedT as useT, useAppLanguage } from '@/features/language/useT';
+import { formatNumber, formatAmount, formatDecimal } from '@/features/language/format';
 import type { AppLanguage } from '@/features/language/language.mapping';
 
 const { width } = Dimensions.get('window');
@@ -100,7 +101,7 @@ export default function ExperienceDetailScreen() {
           {/* Rating */}
           <View className="flex-row items-center gap-1 mb-5">
             <Ionicons name="star" size={18} color="#F59E0B" />
-            <Text style={{ color: colors.text }} className=" text-base font-semibold">{experience.rating?.toFixed(1)}</Text>
+            <Text style={{ color: colors.text }} className=" text-base font-semibold">{formatDecimal(experience.rating, language)}</Text>
             <Text style={{ color: colors.textSecondary }} className=" text-sm">{t('places.reviewsCount', { count: experience.reviews_count })}</Text>
           </View>
 
@@ -111,7 +112,7 @@ export default function ExperienceDetailScreen() {
                 <Ionicons name="time-outline" size={20} color={colors.textSecondary} />
                 <View>
                   <Text style={{ color: colors.textSecondary }} className=" text-xs">{t('experiences.duration')}</Text>
-                  <Text style={{ color: colors.text }} className=" text-sm font-semibold">{experience.duration_hours}h</Text>
+                  <Text style={{ color: colors.text }} className=" text-sm font-semibold">{formatDecimal(experience.duration_hours, language)} h</Text>
                 </View>
               </View>
             </View>
@@ -121,7 +122,7 @@ export default function ExperienceDetailScreen() {
                 <Ionicons name="speedometer-outline" size={20} color={colors.textSecondary} />
                 <View>
                   <Text style={{ color: colors.textSecondary }} className=" text-xs">{t('experiences.level')}</Text>
-                  <Text style={{ color: colors.text }} className=" text-sm font-semibold">{experience.difficulty_label || experience.difficulty}</Text>
+                  <Text style={{ color: colors.text }} className=" text-sm font-semibold">{t(({ facile: 'experiences.easy', modérée: 'experiences.moderate', difficile: 'experiences.hard' } as const)[experience.difficulty])}</Text>
                 </View>
               </View>
             </View>
@@ -131,7 +132,7 @@ export default function ExperienceDetailScreen() {
                 <Ionicons name="walk-outline" size={20} color={colors.textSecondary} />
                 <View>
                   <Text style={{ color: colors.textSecondary }} className=" text-xs">{t('experiences.distance')}</Text>
-                  <Text style={{ color: colors.text }} className=" text-sm font-semibold">{experience.distance_km} km</Text>
+                  <Text style={{ color: colors.text }} className=" text-sm font-semibold">{formatDecimal(experience.distance_km, language)} km</Text>
                 </View>
               </View>
             </View>
@@ -142,7 +143,7 @@ export default function ExperienceDetailScreen() {
                 <View>
                   <Text style={{ color: colors.textSecondary }} className=" text-xs">{t('experiences.depositRequired')}</Text>
                   <Text style={{ color: colors.text }} className=" text-sm font-semibold">
-                    {experience.required_deposit?.toLocaleString()} FCFA
+                    {formatAmount(experience.required_deposit, language)}
                   </Text>
                 </View>
               </View>
@@ -172,7 +173,7 @@ export default function ExperienceDetailScreen() {
           <View className="mb-5">
             <View className="flex-row items-center justify-between mb-3">
               <Text style={{ color: colors.text }} className=" text-lg font-bold">
-                Avis ({experience.reviews_count})
+                {t('places.reviews')} ({experience.reviews_count})
               </Text>
               <TouchableOpacity onPress={() => router.push('/(profile)/reviews')}>
                 <Text className="text-[#EF4444] text-sm font-semibold">{t('common.seeAll')}</Text>
@@ -183,7 +184,7 @@ export default function ExperienceDetailScreen() {
             <View className="rounded-2xl border p-4 mb-4" style={{ backgroundColor: colors.card, borderColor: colors.border }}>
               <View className="flex-row items-center gap-4">
                 <View className="items-center">
-                  <Text style={{ color: colors.text }} className=" text-4xl font-bold">{experience.rating?.toFixed(1)}</Text>
+                  <Text style={{ color: colors.text }} className=" text-4xl font-bold">{formatDecimal(experience.rating, language)}</Text>
                   <View className="flex-row items-center gap-1 mt-1">
                     {[...Array(5)].map((_, i) => (
                       <Ionicons
@@ -264,7 +265,7 @@ export default function ExperienceDetailScreen() {
           <View className="items-center mb-5">
             <Text style={{ color: colors.textSecondary }} className=" text-sm">{t('experiences.fromPrice')}</Text>
             <Text style={{ color: colors.text }} className=" text-2xl font-bold">
-              {experience.price_from.toLocaleString()} {experience.currency}
+              {formatNumber(experience.price_from, language)} {experience.currency}
             </Text>
             <Text style={{ color: colors.textSecondary }} className=" text-xs">{t('experiences.perPerson')}</Text>
           </View>
@@ -284,7 +285,6 @@ function Unavailable() {
 
 export function CatalogExperienceDetail({ experience }: { experience: CatalogExperience }) {
   const t = useT();
-  const language = useAppLanguage();
   const colors = useThemeStore((state) => state.colors);
   const router = useRouter();
   const location = [experience.city, experience.district, experience.address].filter((value): value is string => Boolean(value?.trim())).join(' · ');
@@ -341,7 +341,7 @@ function CatalogExperienceEnrichedDetail({ experience }: { experience: CatalogEx
               {experience.durationMinutes !== null ? <PracticalItem icon="time-outline" label={t('experiences.duration')} value={formatDuration(experience.durationMinutes)} /> : null}
               {experience.difficultyLevel ? <PracticalItem icon="speedometer-outline" label={t('experiences.level')} value={t(difficultyLabelKey(experience.difficultyLevel))} /> : null}
               {experience.price !== null && experience.currency ? <PracticalItem icon="cash-outline" label={t('places.priceRange')} value={formatPrice(experience.price, experience.currency, language)} /> : null}
-              {capacity ? <PracticalItem icon="people-outline" label="Groupe" value={capacity} /> : null}
+              {capacity ? <PracticalItem icon="people-outline" label={t('experiences.group')} value={capacity} /> : null}
             </View>
           ) : null}
 
@@ -351,7 +351,7 @@ function CatalogExperienceEnrichedDetail({ experience }: { experience: CatalogEx
           {experience.placeId ? <TouchableOpacity onPress={() => router.push(`/(places)/${experience.placeId}`)} className="mt-6 flex-row items-center justify-between rounded-2xl border p-4" style={{ backgroundColor: colors.card, borderColor: colors.border }}><View className="flex-row items-center"><Ionicons name="location-outline" size={21} color={colors.primary} /><Text className="ml-3 text-sm font-semibold" style={{ color: colors.text }}>{t('experiences.seeLinkedPlace')}</Text></View><Ionicons name="chevron-forward" size={20} color={colors.textMuted} /></TouchableOpacity> : null}
 
           {experience.description ? <View className="mt-7"><Text className="text-lg font-bold" style={{ color: colors.text }}>{t('experiences.about')}</Text><Text className="mt-2 text-sm leading-6" style={{ color: colors.textSecondary }}>{experience.description}</Text></View> : null}
-          <View className="mt-7"><View className="flex-row items-center justify-between"><Text className="text-lg font-bold" style={{ color: colors.text }}>{t('experiences.verifiedReviews')}</Text><TouchableOpacity onPress={() => setReviewComposerOpen(true)}><Text className="font-semibold" style={{ color: colors.primary }}>{t('experiences.leaveReview')}</Text></TouchableOpacity></View><Text className="mt-2 text-sm" style={{ color: colors.textSecondary }}>{verifiedReviews.aggregate.data?.averageRating?.toFixed(1) ?? '—'} · {t('places.reviewsCount', { count: verifiedReviews.aggregate.data?.count ?? 0 })}</Text>{verifiedReviews.reviews.data?.content.map((review) => <View key={review.id} className="mt-3 rounded-xl border p-3" style={{ borderColor: colors.border, backgroundColor: colors.card }}><Text className="font-semibold" style={{ color: colors.text }}>{t('experiences.verifiedUserRating', { rating: review.rating })}</Text>{review.comment ? <Text className="mt-1 text-sm" style={{ color: colors.textSecondary }}>{review.comment}</Text> : null}<TouchableOpacity onPress={() => void reviewsApi.report(review.id).then(() => Alert.alert('Signalement envoyé', t('places.reportSentBody'))).catch((error) => Alert.alert('Signalement impossible', error instanceof Error ? error.message : t('places.tryLater')))} className="mt-2 self-start"><Text className="text-xs font-semibold text-[#EF4444]">{t('places.report')}</Text></TouchableOpacity></View>)}</View>
+          <View className="mt-7"><View className="flex-row items-center justify-between"><Text className="text-lg font-bold" style={{ color: colors.text }}>{t('experiences.verifiedReviews')}</Text><TouchableOpacity onPress={() => setReviewComposerOpen(true)}><Text className="font-semibold" style={{ color: colors.primary }}>{t('experiences.leaveReview')}</Text></TouchableOpacity></View><Text className="mt-2 text-sm" style={{ color: colors.textSecondary }}>{formatDecimal(verifiedReviews.aggregate.data?.averageRating, language)} · {t('places.reviewsCount', { count: verifiedReviews.aggregate.data?.count ?? 0 })}</Text>{verifiedReviews.reviews.data?.content.map((review) => <View key={review.id} className="mt-3 rounded-xl border p-3" style={{ borderColor: colors.border, backgroundColor: colors.card }}><Text className="font-semibold" style={{ color: colors.text }}>{t('experiences.verifiedUserRating', { rating: review.rating })}</Text>{review.comment ? <Text className="mt-1 text-sm" style={{ color: colors.textSecondary }}>{review.comment}</Text> : null}<TouchableOpacity onPress={() => void reviewsApi.report(review.id).then(() => Alert.alert(t('places.reportSent'), t('places.reportSentBody'))).catch((error) => Alert.alert(t('places.reportFailed'), getUserMessage(error)))} className="mt-2 self-start"><Text className="text-xs font-semibold text-[#EF4444]">{t('places.report')}</Text></TouchableOpacity></View>)}</View>
         </View>
       </ScrollView>
       <CreateVerifiedReviewSheet visible={reviewComposerOpen} targetType="EXPERIENCE" targetId={experience.id} onClose={() => setReviewComposerOpen(false)} />
@@ -379,7 +379,7 @@ function formatDuration(minutes: number) {
  * T2c. La table rendait des LIBELLES francais ; elle rend desormais des CLES, et
  * c'est l'appelant -- un composant -- qui les traduit.
  */
-const LEVEL_KEYS: Record<NonNullable<CatalogExperience['difficultyLevel']>, string> = {
+const LEVEL_KEYS: Record<NonNullable<CatalogExperience['difficultyLevel']>, Parameters<ReturnType<typeof useT>>[0]> = {
   BEGINNER: 'experiences.beginner',
   INTERMEDIATE: 'experiences.intermediate',
   ADVANCED: 'experiences.advanced',
@@ -399,7 +399,7 @@ function formatPrice(price: number, currency: string, language: AppLanguage) {
   return `${formatNumber(Math.round(price * 100) / 100, language)} ${currency}`;
 }
 
-type Traducteur = (key: string, values?: Record<string, string | number>) => string;
+type Traducteur = ReturnType<typeof useT>;
 
 function capacityLabel(min: number | null, max: number | null, t: Traducteur) {
   if (min !== null && max !== null) return t('experiences.peopleRange', { min, max });

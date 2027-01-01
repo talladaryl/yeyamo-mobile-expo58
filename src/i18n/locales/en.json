@@ -208,7 +208,13 @@
       "passwordTooShort": {
         "one": "{{count}} characters minimum ({{typed}} typed).",
         "other": "{{count}} characters minimum ({{typed}} typed)."
-      }
+      },
+      "structure": "Organization",
+      "finalStep": "Final steps",
+      "tradeName": "Trading name (optional)",
+      "publicName": "Public name",
+      "countryCode": "Country code",
+      "manager": "Contact person"
     },
     "forgot": {
       "title": "Forgot your password?",
@@ -256,6 +262,27 @@
     },
     "pickers": {
       "phone": "Phone"
+    },
+    "optionalCity": "City (optional)",
+    "businessTypes": {
+      "INDIVIDUAL": "Individual",
+      "ARTISAN": "Craftsperson",
+      "ARTIST": "Artist",
+      "CULTURAL_EXPERT": "Guide or cultural expert",
+      "COMPANY": "Company",
+      "BUSINESS": "Retail business",
+      "TOURISM_OPERATOR": "Tour operator",
+      "ASSOCIATION": "Association",
+      "CULTURAL_ASSOCIATION": "Cultural association",
+      "MUSEUM": "Museum",
+      "PUBLIC_ORGANIZATION": "Public organization"
+    },
+    "validation": {
+      "displayName": "Use 2 to 50 characters, including at least one letter and no “@”.",
+      "login": "Enter a valid email address or phone number.",
+      "loginPassword": "Your password must be at least 8 characters long.",
+      "code": "Enter the 6-digit code.",
+      "phone": "Enter a valid phone number."
     }
   },
   "chat": {
@@ -288,7 +315,8 @@
     "visibilityPrivate": "Private",
     "visibilityPrivateHint": "Only you",
     "visibilityPublic": "Public",
-    "visibilityPublicHint": "Visible to everyone"
+    "visibilityPublicHint": "Visible to everyone",
+    "savedOn": "Saved on {date}"
   },
   "comments": {
     "title": "Comments",
@@ -317,7 +345,11 @@
     "filter": "Filter",
     "share": "Share",
     "seeAll": "See all",
-    "retry": "Retry"
+    "retry": "Retry",
+    "unavailable": "Unavailable",
+    "free": "Free",
+    "addFavorite": "Add to favorites",
+    "continue": "Continue"
   },
   "create": {
     "chooseType": "What would you like to create?",
@@ -433,9 +465,33 @@
     "totalFromBackend": "Total confirmed by the backend",
     "validateOnPhone": "Confirm the payment on your phone with your PIN.",
     "verifiedReviews": "Verified reviews",
-    "verifiedUserRating": "Verified user · {rating}/5"
+    "verifiedUserRating": "Verified user · {rating}/5",
+    "notFound": "Outing not found",
+    "unavailable": "Outing unavailable",
+    "location": "Outing location",
+    "pending": "Outing pending approval",
+    "awaitingApproval": "A moderator must publish this outing before anyone can join.",
+    "joinFailed": "Unable to join",
+    "groupError": "Group unavailable",
+    "mustJoin": "Your participation must be confirmed before you can access the group.",
+    "groupWait": "The group for this outing is still being set up. Try again shortly.",
+    "calendarFailed": "Calendar unavailable",
+    "calendarBody": "This event can’t be opened in your calendar.",
+    "shareOuting": "Share outing",
+    "organizedBy": "Organized by {name}",
+    "route": "Get directions to this outing",
+    "confirmed": {
+      "one": "{{count}} confirmed registration",
+      "other": "{{count}} confirmed registrations"
+    },
+    "leave": "Leave outing",
+    "joinOuting": "Join outing",
+    "viewEvent": "View event"
   },
   "experiences": {
+    "easy": "Easy",
+    "moderate": "Moderate",
+    "hard": "Hard",
     "about": "About",
     "advanced": "Advanced",
     "beginner": "Beginner",
@@ -468,7 +524,8 @@
     "shareExperience": "Share the experience",
     "shareMessage": "{title} — https://yeyamo.com/experiences/{id}",
     "verifiedReviews": "Verified reviews",
-    "verifiedUserRating": "Verified user · {rating}/5"
+    "verifiedUserRating": "Verified user · {rating}/5",
+    "group": "Group"
   },
   "explore": {
     "advanced": {
@@ -953,7 +1010,10 @@
       "culture": "Culture",
       "artwork": "Artworks",
       "artisan": "Artisans"
-    }
+    },
+    "placesUnavailable": "Places unavailable",
+    "traditions": "Traditions",
+    "visitRegion": "Explore {region}"
   },
   "feed": {
     "noContent": "No content available",
@@ -1051,7 +1111,19 @@
     "tickTermsFirst": "Tick the cancellation terms to continue.",
     "toBook": "To book",
     "toBookSubtitle": "Activities and tables, slot by slot",
-    "toPay": "To pay"
+    "toPay": "To pay",
+    "unavailable": "Offer unavailable",
+    "listUnavailable": "Offers unavailable",
+    "confirmationDelayed": "Confirmation delayed",
+    "offer": "Offer",
+    "table": "Table booking",
+    "covers": "Guests",
+    "people": "People",
+    "deposit": "Deposit",
+    "availableCovers": {
+      "one": "{{count}} seat",
+      "other": "{{count}} seats"
+    }
   },
   "onboarding": {
     "welcome": "Welcome to YeYamo",
@@ -1087,9 +1159,14 @@
     "step3SampleTitle": "Beach outing in Kribi",
     "step3SampleDate": "Sat 18 May · 3:00 pm",
     "step3FestivalDate": "24–26 May · Foumban",
-    "logoTaglineShort": "YeYamo, discovering my country"
+    "logoTaglineShort": "YeYamo, discovering my country",
+    "startTour": "Start the tour",
+    "sampleTime": "{city} · 2 hours ago"
   },
   "places": {
+    "categoryMissing": "Not specified",
+    "loadingCategories": "Loading categories…",
+    "chooseCategory": "Choose a category",
     "addCover": "Add the cover",
     "addCoverPhoto": "Add a cover photo",
     "addPhoto": "Add a photo",
@@ -1161,7 +1238,13 @@
     "upToPhotos": "Up to {max} photos.",
     "verifiedUser": "Verified user",
     "website": "Website",
-    "withoutPhoto": "{category}, no photo"
+    "withoutPhoto": "{category}, no photo",
+    "unavailable": "Place unavailable",
+    "openHours": "Open • {hours}",
+    "available": {
+      "one": "{{count}} spot available",
+      "other": "{{count}} spots available"
+    }
   },
   "profile": {
     "myProfile": "My profile",
@@ -1406,7 +1489,36 @@
     "noPaymentAsked": "You will not be asked to pay.",
     "quantity": "Quantity",
     "removeOne": "Remove a ticket",
-    "total": "Total"
+    "total": "Total",
+    "remaining": {
+      "one": "{{count}} spot left",
+      "other": "{{count}} spots left"
+    },
+    "soldOut": "Sold out",
+    "types": "Ticket types",
+    "placesLeft": "Spots left",
+    "received": {
+      "one": "Ticket received",
+      "other": "Tickets received"
+    },
+    "stockUnavailable": "No tickets left",
+    "orderFailed": "Unable to place order",
+    "unavailable": "Ticket unavailable",
+    "checkStopped": "Verification interrupted",
+    "checkBody": "We couldn’t verify your payment status. Try again shortly.",
+    "viewAll": "View my tickets",
+    "booked": "{quantity} tickets booked",
+    "classic": "Classic",
+    "soldOutBody": "All tickets for this event have been sold.",
+    "salesClosed": "Ticket sales closed",
+    "salesClosedBody": "Ticket sales for this event have ended.",
+    "notOpen": "Tickets not yet on sale",
+    "notOpenBody": "Tickets will go on sale soon. Check back later.",
+    "none": "No tickets available",
+    "noneBody": "The organizer hasn’t listed any tickets for this event.",
+    "loading": "Loading tickets…",
+    "salesUnavailable": "Ticketing unavailable",
+    "noAvailable": "No tickets available"
   },
   "ui": {
     "certifiedPartner": "Certified partner account",
@@ -1428,6 +1540,7 @@
     "retryLoading": "Try loading the page again",
     "searchIn": "Search in {label}",
     "select": "Select",
-    "technicalDetail": "Technical detail"
+    "technicalDetail": "Technical detail",
+    "noMatch": "No results for “{search}”."
   }
 }

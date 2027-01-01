@@ -1,7 +1,7 @@
 import { View, Text } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useT } from '@/features/language/useT';
+import { useTypedT as useT } from '@/features/language/useT';
 
 type Amenity = {
   icon: string;
@@ -14,7 +14,7 @@ type Amenity = {
  * compilation. Elle garde son identifiant -- c'est lui qui nomme la cle -- et
  * son libelle se resout a l'affichage.
  */
-type Traducteur = (key: string, values?: Record<string, string | number>) => string;
+type Traducteur = ReturnType<typeof useT>;
 
 function amenities(t: Traducteur): Amenity[] {
   return [

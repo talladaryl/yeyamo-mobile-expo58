@@ -1,3 +1,5 @@
+import { useTypedT as useT, useAppLanguage } from '@/features/language/useT';
+import { formatNumber } from '@/features/language/format';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -18,6 +20,8 @@ import type { TicketOrderResponse } from '@/features/ticketing/types';
 const terminalOrderStatuses = ['PAID', 'ISSUED', 'CANCELLED', 'EXPIRED', 'REFUNDED'];
 
 export default function EventTicketCheckoutScreen() {
+  const t = useT();
+  const language = useAppLanguage();
   const { id = '', ticketId = '' } = useLocalSearchParams<{ id: string; ticketId: string }>();
   const router = useRouter();
   const colors = useThemeStore((state) => state.colors);
@@ -135,9 +139,9 @@ export default function EventTicketCheckoutScreen() {
     if (free) return;
     Alert.alert(t('events.paymentConfirmed'), t('events.ticketInMyTickets'), [
       { text: t('events.later'), style: 'cancel' },
-      { text: 'Voir mon billet', onPress: () => router.push('/(profile)/tickets') },
+      { text: t('events.seeMyTicket'), onPress: () => router.push('/(profile)/tickets') },
     ]);
-  }, [order?.status, queryClient, router, free]);
+  }, [order?.status, queryClient, router, free, t]);
 
   const submit = async (payment?: MobileMoneyPaymentValues) => {
     if (!ticket) return;
@@ -154,11 +158,11 @@ export default function EventTicketCheckoutScreen() {
     } catch (error) {
       const apiError = normalizeApiError(error);
       if (apiError.status === 409) {
-        Alert.alert('Stock indisponible', t('events.stockChanged'));
+        Alert.alert(t('tickets.stockUnavailable'), t('events.stockChanged'));
         void available.refetch();
         return;
       }
-      Alert.alert('Commande impossible', getUserMessage(apiError));
+      Alert.alert(t('tickets.orderFailed'), getUserMessage(apiError));
     }
   };
 
@@ -187,10 +191,10 @@ export default function EventTicketCheckoutScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" className="flex-1" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32 }}>
         <View className="rounded-2xl border p-5" style={{ backgroundColor: colors.card, borderColor: colors.border }}>
           <Text className="text-xs uppercase" style={{ color: colors.textMuted }}>{t('events.selectedTicket')}</Text>
-          <Text className="mt-2 text-lg font-extrabold" style={{ color: colors.text }}>{ticket?.name ?? 'Billet indisponible'}</Text>
+          <Text className="mt-2 text-lg font-extrabold" style={{ color: colors.text }}>{ticket?.name ?? t('tickets.unavailable')}</Text>
           <View className="mt-4 flex-row items-center justify-between"><Text style={{ color: colors.textSecondary }}>{t('events.quantity')}</Text><View className="flex-row items-center gap-4"><TouchableOpacity disabled={quantity <= 1 || Boolean(orderId)} onPress={() => setQuantity((value) => Math.max(1, value - 1))}><Icon name="remove-circle-outline" size={26} color={colors.text} /></TouchableOpacity><Text className="font-bold" style={{ color: colors.text }}>{quantity}</Text><TouchableOpacity disabled={quantity >= (ticket?.remaining ?? 1) || Boolean(orderId)} onPress={() => setQuantity((value) => value + 1)}><Icon name="add-circle-outline" size={26} color={colors.text} /></TouchableOpacity></View></View>
-          <View className="mt-5 flex-row justify-between border-t pt-4" style={{ borderColor: colors.border }}><Text style={{ color: colors.textSecondary }}>{t('events.indicativeUnitPrice')}</Text><Text className="font-extrabold" style={{ color: colors.text }}>{ticket ? (ticket.price === 0 ? 'Gratuit' : `${ticket.price.toLocaleString('fr-FR')} ${available.data?.currency ?? 'XAF'}`) : '—'}</Text></View>
-          {order ? <View className="mt-3 border-t pt-3" style={{ borderColor: colors.border }}><Text className="text-xs" style={{ color: colors.textMuted }}>{t('events.totalFromBackend')}</Text><Text className="mt-1 text-lg font-extrabold" style={{ color: colors.text }}>{order.totalAmount.toLocaleString('fr-FR')} {order.currency}</Text></View> : null}
+          <View className="mt-5 flex-row justify-between border-t pt-4" style={{ borderColor: colors.border }}><Text style={{ color: colors.textSecondary }}>{t('events.indicativeUnitPrice')}</Text><Text className="font-extrabold" style={{ color: colors.text }}>{ticket ? (ticket.price === 0 ? t('common.free') : `${formatNumber(ticket.price, language)} ${available.data?.currency ?? 'XAF'}`) : '—'}</Text></View>
+          {order ? <View className="mt-3 border-t pt-3" style={{ borderColor: colors.border }}><Text className="text-xs" style={{ color: colors.textMuted }}>{t('events.totalFromBackend')}</Text><Text className="mt-1 text-lg font-extrabold" style={{ color: colors.text }}>{formatNumber(order.totalAmount, language)} {order.currency}</Text></View> : null}
         </View>
 
         {!orderId && free ? <View className="mt-5">
@@ -222,10 +226,10 @@ export default function EventTicketCheckoutScreen() {
           <Status color="#B45309" title={t('events.paidSeatGone')} detail={t('events.paidSeatGoneBody')} />
           <View className="mt-3"><Button label={t('events.contactSupport')} onPress={() => router.push('/(profile)/support')} /></View>
         </View> : null}
-        {orderQuery.isError && !pollingTimedOut && !refundRequired ? <Status color={colors.primary} title="Vérification interrompue" detail="Le statut du paiement n’a pas pu être vérifié. Réessayez dans un instant." /> : null}
+        {orderQuery.isError && !pollingTimedOut && !refundRequired ? <Status color={colors.primary} title={t('tickets.checkStopped')} detail={t('tickets.checkBody')} /> : null}
         {(order?.status === 'PAID' || order?.status === 'ISSUED') && free ? <View>
-          <Status color="#22C55E" title={quantity > 1 ? `${quantity} billets réservés` : t('events.ticketBooked')} detail={t('events.ticketsIssued')} />
-          <View className="mt-3"><Button label="Voir mes billets" onPress={() => router.push('/(profile)/tickets')} /></View>
+          <Status color="#22C55E" title={quantity > 1 ? t('tickets.booked', { quantity }) : t('events.ticketBooked')} detail={t('events.ticketsIssued')} />
+          <View className="mt-3"><Button label={t('tickets.viewAll')} onPress={() => router.push('/(profile)/tickets')} /></View>
         </View> : null}
         {(order?.status === 'PAID' || order?.status === 'ISSUED') && !free ? <Status color="#22C55E" title={t('events.orderConfirmed')} detail={t('events.confirmationFromBackend')} /> : null}
         {failed ? <View><Status color={colors.primary} title={t('events.paymentFailed')} detail={t('events.noValidTicket')} /><View className="mt-3"><Button label={t('common.retry')} onPress={resetOrder} /></View></View> : null}
@@ -233,7 +237,7 @@ export default function EventTicketCheckoutScreen() {
           <Status color="#F59E0B" title={t('events.paymentPending')} detail={t('events.operatorNotConfirmed')} />
           <View className="mt-3 flex-row gap-3">
             <View className="flex-1"><Button label={t('events.checkAgain')} onPress={checkAgain} isLoading={orderQuery.isFetching} /></View>
-            <View className="flex-1"><Button label="Fermer" variant="outline" onPress={() => router.back()} /></View>
+            <View className="flex-1"><Button label={t('common.close')} variant="outline" onPress={() => router.back()} /></View>
           </View>
         </View> : null}
         {expired ? <View><Status color={colors.primary} title={t('events.orderExpired')} detail={t('events.serverReservationExpired')} /><View className="mt-3"><Button label={t('common.retry')} onPress={resetOrder} /></View></View> : null}

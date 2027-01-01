@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useYeyamoTabBarHeight } from '@/components/navigation/useYeyamoTabBarHeight';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MapPinPlus } from '@/components/explore/MapPinPlus';
 import { Icon } from '@/components/ui/Icon';
 import { CategoryCard } from '@/components/explore/CategoryCard';
 import { TrendingPlaceCard } from '@/components/explore/TrendingPlaceCard';
@@ -183,12 +184,14 @@ export default function ExploreHomeScreen() {
   const fabMasque = useFabMasque(scrollState.value.scrollY, scrollState.value.isScrolling);
   const fabTranslation = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(fabTranslation, {
-      toValue: fabMasque ? FAB_TRANSLATION : 0,
+    const animation = Animated.timing(fabTranslation, {
+      toValue: fabMasque ? Math.max(FAB_TRANSLATION, tabBarHeight + FAB_BOTTOM_GAP + FAB_SIZE) : 0,
       duration: FAB_DUREE_MS,
       useNativeDriver: true,
-    }).start();
-  }, [fabMasque, fabTranslation]);
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [fabMasque, fabTranslation, tabBarHeight]);
 
   const nearbyPlacesQuery = useNearbyPlacesWidening(location.location, localRadiusKm);
   const cityPlacesQuery = usePlacesInCity(location.location ? null : profileCityId);
@@ -596,7 +599,7 @@ export default function ExploreHomeScreen() {
           ) : offersQuery.isError ? (
             isServiceUnavailable(offersQuery.error)
               ? <Text className="text-xs" style={{ color: colors.textSecondary }}>{t('explore.home.sectionUnavailable')}</Text>
-              : <RetryRailItem label="Offres indisponibles" onPress={() => void offersQuery.refetch()} />
+              : <RetryRailItem label={t('offers.listUnavailable')} onPress={() => void offersQuery.refetch()} />
           ) : offers.length === 0 ? (
             <EmptyRailItem label={t('explore.home.noOffer')} />
           ) : (
@@ -681,7 +684,7 @@ export default function ExploreHomeScreen() {
             ) : trendingPlacesQuery.isError ? (
               isServiceUnavailable(trendingPlacesQuery.error)
                 ? <Text className="text-xs" style={{ color: colors.textSecondary }}>{t('explore.home.sectionUnavailable')}</Text>
-                : <RetryRailItem label="Lieux indisponibles" onPress={() => void trendingPlacesQuery.refetch()} />
+                : <RetryRailItem label={t('explore.placesUnavailable')} onPress={() => void trendingPlacesQuery.refetch()} />
             ) : filteredTrendingPlaces.length === 0 ? (
               <EmptyRailItem label={t('explore.home.noPlace')} />
             ) : (
@@ -788,6 +791,8 @@ export default function ExploreHomeScreen() {
         * conduit avec une suite de positions.
         */}
       <Animated.View
+        accessibilityElementsHidden={fabMasque}
+        importantForAccessibility={fabMasque ? 'no-hide-descendants' : 'auto'}
         pointerEvents={fabMasque ? 'none' : 'auto'}
         className="absolute right-5"
         style={{
@@ -824,16 +829,7 @@ export default function ExploreHomeScreen() {
         accessibilityRole="button"
         accessibilityLabel={t('explore.home.createInExplore')}
       >
-        {/*
-          * T2b.1 (a). L'icône n'est plus un « + » : elle était celle de la barre
-          * d'onglets, et les deux boutons se ressemblaient alors qu'ils ouvrent
-          * des choses différentes. `map-marker-plus` est une épingle de carte
-          * portant un plus -- le glyphe que Lucide nomme MapPinPlus. Lucide
-          * n'est pas installé, et l'installer violerait la règle « aucune
-          * nouvelle dépendance » : c'est MaterialCommunityIcons, déjà présent,
-          * qui porte le même dessin.
-          */}
-        <Icon library="material-community" name="map-marker-plus" size={28} color="#FFFFFF" />
+        <MapPinPlus size={28} color="#FFFFFF" />
       </TouchableOpacity>
       </Animated.View>
 
@@ -934,7 +930,7 @@ function FeaturedRegionCard({ region, onPress }: { region: Region; onPress: () =
           <Text className="text-[11px] font-extrabold uppercase tracking-wider text-white">{t('explore.home.featured')}</Text>
         </View>
         <View>
-          <Text className="text-2xl font-black text-white">Explorez {region.name}</Text>
+          <Text className="text-2xl font-black text-white">{t('explore.visitRegion', { region: region.name })}</Text>
           <Text className="mt-1 text-sm leading-5 text-white/85" numberOfLines={2}>
             {region.description || t('explore.home.regionSubtitle')}
           </Text>
@@ -1275,7 +1271,7 @@ export function RegionPicker({
               <Text className="text-xl font-black" style={{ color: colors.text }}>{t('explore.home.chooseRegion')}</Text>
               <Text className="mt-1 text-xs" style={{ color: colors.textSecondary }}>{t('explore.home.personalizeNearby')}</Text>
             </View>
-            <TouchableOpacity onPress={onClose} className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: colors.elevated }} accessibilityRole="button" accessibilityLabel="Fermer">
+            <TouchableOpacity onPress={onClose} className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: colors.elevated }} accessibilityRole="button" accessibilityLabel={t('common.close')}>
               <Icon name="close" size={22} color={colors.text} />
             </TouchableOpacity>
           </View>

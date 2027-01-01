@@ -3,7 +3,7 @@ import { Platform, Text, TouchableOpacity, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Icon } from '@/components/ui/Icon';
 import { useThemeStore } from '@/features/theme/theme.store';
-import { useT, useAppLanguage } from '@/features/language/useT';
+import { useTypedT as useT, useAppLanguage } from '@/features/language/useT';
 import { formatDateLong } from '@/features/language/format';
 
 function parseValue(value: string | undefined, mode: 'date' | 'time') { if (!value) return new Date(); if (mode === 'date') { const parsed = new Date(`${value}T12:00:00`); return Number.isNaN(parsed.getTime()) ? new Date() : parsed; } const [hours, minutes] = value.split(':').map(Number); const date = new Date(); if (Number.isFinite(hours) && Number.isFinite(minutes)) date.setHours(hours, minutes, 0, 0); return date; }
