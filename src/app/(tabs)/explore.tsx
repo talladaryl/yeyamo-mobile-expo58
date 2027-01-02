@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Animated, Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useYeyamoTabBarHeight } from '@/components/navigation/useYeyamoTabBarHeight';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MapPinPlus } from '@/components/explore/MapPinPlus';
 import { Icon } from '@/components/ui/Icon';
 import { CategoryCard } from '@/components/explore/CategoryCard';
 import { TrendingPlaceCard } from '@/components/explore/TrendingPlaceCard';
 import { DiscoveryTrendCard } from '@/components/explore/DiscoveryTrendCard';
 import { CardMediaStrip } from '@/components/explore/CardMediaStrip';
 import { useScrollState, VisibleArea } from '@/features/explore/VisibleArea';
-import { useFabMasque, FAB_TRANSLATION, FAB_DUREE_MS } from '@/features/explore/fab-visibility';
 import { ExploreQuickFilters } from '@/components/explore/ExploreQuickFilters';
 import { useCategories, useRegions, useTrendingPlaces } from '@/features/explore/useExplore';
 import type { Region } from '@/features/explore/types';
@@ -54,18 +52,8 @@ import { areaName } from '@/features/country/area-name';
 /** La largeur d'une carte de rail, en points : `w-56` de Tailwind. */
 const RAIL_CARD_WIDTH = 224;
 
-const HERO_FALLBACK_COLORS = ['#7F1D1D', '#EF4444', '#F59E0B'] as const;
-
-/**
- * Les mesures du bouton flottant « + » d'Explorer (P1 f).
- *
- * <p>Elles sont nommées parce que DEUX endroits en dépendent : le bouton
- * lui-même, et la marge basse du défilement qui doit le dégager. Écrites deux
- * fois, elles finissaient par se désaccorder — c'est ce qui laissait le
- * « Voir tout » de « Pour vous » sous le bouton.</p>
- */
-const FAB_SIZE = 56;
-const FAB_BOTTOM_GAP = 12;
+// Photo réelle déjà utilisée par l'accueil de l'application, indépendante de la région choisie.
+const ADVENTURE_HERO_IMAGE = 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?w=1200';
 
 function recommendationFeedbackTarget(type: DiscoveryType): ExplorerFeedbackTarget | undefined {
   if (type === 'PLACE' || type === 'DESTINATION') return 'PLACE';
@@ -92,7 +80,6 @@ export default function ExploreHomeScreen() {
   const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
   const regions = useMemo(() => regionsQuery.data ?? [], [regionsQuery.data]);
   const selectedRegionId = useExploreLocationStore((state) => state.selectedRegionId);
-  const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
   const [undoFeedback, setUndoFeedback] = useState<{ targetType: ExplorerFeedbackTarget; targetId: string } | null>(null);
   const feedbackMutation = useExplorerFeedback();
   const undoFeedbackMutation = useRemoveExplorerFeedback();
@@ -175,23 +162,6 @@ export default function ExploreHomeScreen() {
   const isFocused = useIsFocused();
   const scrollState = useScrollState(isFocused);
   const ScrollStateProvider = scrollState.Provider;
-
-  /*
-   * T2b.1 (b). La translation suit l'etat, et rien d'autre. `useNativeDriver`
-   * est possible parce qu'on anime un `transform` : l'animation tourne hors du
-   * fil JavaScript, donc elle ne saccade pas pendant le defilement.
-   */
-  const fabMasque = useFabMasque(scrollState.value.scrollY, scrollState.value.isScrolling);
-  const fabTranslation = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const animation = Animated.timing(fabTranslation, {
-      toValue: fabMasque ? Math.max(FAB_TRANSLATION, tabBarHeight + FAB_BOTTOM_GAP + FAB_SIZE) : 0,
-      duration: FAB_DUREE_MS,
-      useNativeDriver: true,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [fabMasque, fabTranslation, tabBarHeight]);
 
   const nearbyPlacesQuery = useNearbyPlacesWidening(location.location, localRadiusKm);
   const cityPlacesQuery = usePlacesInCity(location.location ? null : profileCityId);
@@ -387,6 +357,7 @@ export default function ExploreHomeScreen() {
    * désormais leur propre rail, alimenté par `GET /offers`.</p>
    */
   const openCategory = (id: string) => openPlacesForRegion(id);
+  const onCreateAdventure = () => router.push('/(explore)/adventure');
 
   const openDiscovery = (item: DiscoveryItem) => {
     const href = discoveryHref(item);
@@ -448,7 +419,7 @@ export default function ExploreHomeScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: colors.background }}>
-      <View style={{ paddingTop: insets.top }} className="border-b px-4 pb-3 pt-2" >
+      <View style={{ paddingTop: insets.top }} className="px-4 pb-3 pt-2" >
         <View className="flex-row items-center justify-between">
           <View>
             <Text className="text-2xl font-black" style={{ color: colors.text }}>{t('explore.home.title')}</Text>
@@ -479,22 +450,6 @@ export default function ExploreHomeScreen() {
       </View>
 
       {/*
-        P1 f. Rien ne reste sous la barre, ni sous le bouton « + ».
-
-        <p>La marge basse valait `tabBarHeight + 28`. `tabBarHeight` vient de
-        `tabBarMetrics` et porte déjà la hauteur de la pastille, la zone de
-        sécurité et la respiration — ce n'était donc pas la barre qui coupait le
-        dernier élément, mais le BOUTON FLOTTANT : il est ancré à
-        `tabBarHeight + 12` et mesure 56, donc il recouvre tout ce qui s'arrête
-        avant `tabBarHeight + 68`. C'est ce qui masquait le « Voir tout » de
-        « Pour vous » sur la capture.</p>
-
-        <p>La marge réserve maintenant cette hauteur-là : `FAB_BOTTOM_GAP`
-        (12) + `FAB_SIZE` (56) + une respiration de 16. Les trois nombres sont
-        nommés, et le bouton est posé avec les mêmes — déplacer le bouton
-        déplace la marge, sans qu'on puisse les désaccorder.</p>
-      */}
-      {/*
         F1.3. Le defilement automatique des cartes n'est permis que pour une
         section REELLEMENT a l'ecran, et il s'arrete pendant que la liste bouge.
         Les deux informations sont mesurees ici, sur le seul ScrollView vertical
@@ -504,7 +459,7 @@ export default function ExploreHomeScreen() {
       <ScrollStateProvider value={scrollState.value}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: tabBarHeight + FAB_BOTTOM_GAP + FAB_SIZE + 16 }}
+        contentContainerStyle={{ paddingBottom: tabBarHeight + 28 }}
         {...scrollState.handlers}
       >
         <View className="mt-4 flex-row px-4">
@@ -540,44 +495,23 @@ export default function ExploreHomeScreen() {
           />
         </View>
 
-        {selectedRegion ? <FeaturedRegionCard region={selectedRegion} onPress={() => openPlacesForRegion()} /> : null}
+        {adventureAvailability !== 'absent' ? <FeaturedRegionCard onPress={onCreateAdventure} /> : null}
 
         <SectionHeading title={t('explore.home.categories')} action={t('common.seeAll')} onPress={() => router.push('/(explore)/search')} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 4 }}>
-          {categoriesQuery.isLoading ? <View className="h-20 w-20 items-center justify-center"><ActivityIndicator color={colors.primary} /></View> : null}
-          {categoriesQuery.isError ? (
-            isServiceUnavailable(categoriesQuery.error)
-              ? <View className="mr-3 w-40 rounded-2xl border p-3" style={{ borderColor: colors.border, backgroundColor: colors.card }}><Text className="text-xs font-bold" style={{ color: colors.textSecondary }}>{t('explore.home.sectionUnavailable')}</Text></View>
-              : <RetryRailItem label={t('explore.home.categoriesUnavailable')} onPress={() => void categoriesQuery.refetch()} />
-          ) : null}
-          {!categoriesQuery.isLoading && !categoriesQuery.isError && categories.length === 0 ? <EmptyRailItem label={t('explore.home.noCategory')} /> : null}
+        {categoriesQuery.isLoading && categories.length === 0 ? <View className="h-28 items-center justify-center"><ActivityIndicator color={colors.primary} /></View> : null}
+        {categoriesQuery.isError && categories.length === 0 ? (
+          isServiceUnavailable(categoriesQuery.error)
+            ? <View className="px-4 py-4"><Text className="text-sm" style={{ color: colors.textSecondary }}>{t('explore.home.sectionUnavailable')}</Text></View>
+            : <RetryRailItem label={t('explore.home.categoriesUnavailable')} onPress={() => void categoriesQuery.refetch()} />
+        ) : null}
+        {!categoriesQuery.isLoading && !categoriesQuery.isError && categories.length === 0 ? <View className="px-4 py-4"><Text className="text-sm" style={{ color: colors.textSecondary }}>{t('explore.home.noCategory')}</Text></View> : null}
+        {categories.length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, height: 124 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 4, alignItems: 'flex-start' }}>
           {categories.slice(0, 7).map((category) => (
-            <View key={category.id} className="mr-2 w-20">
+            <View key={category.id} style={{ width: 112, height: 112, marginRight: 12 }}>
               <CategoryCard category={category} onPress={() => openCategory(category.id)} />
             </View>
           ))}
-        </ScrollView>
-
-        {/* T2-B 3, non-régression. La liste des expériences n'avait plus aucune
-            entrée : son seul accès était la branche `if (id === 'experiences')`
-            de `openCategory`, qui ne pouvait jamais s'exécuter. Elle retrouve un
-            accès explicite, à côté des offres — ce sont deux choses à réserver,
-            et non des catégories de lieux. */}
-        <View className="mt-5 px-4">
-          <TouchableOpacity
-            onPress={() => router.push({ pathname: '/(explore)/experiences', params: selectedRegion ? { region: areaName(selectedRegion, language), regionCode } : {} })}
-            className="flex-row items-center justify-between p-3"
-            style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}
-            accessibilityRole="button"
-            accessibilityLabel={t('explore.home.seeExperiences')}
-          >
-            <View className="flex-1">
-              <Text className="text-sm font-bold" style={{ color: colors.text }}>{t('explore.home.experiences')}</Text>
-              <Text className="mt-0.5 text-xs" style={{ color: colors.textSecondary }}>{t('explore.home.guidedActivities')}</Text>
-            </View>
-            <Icon library="ionicons" name="chevron-forward" size={18} color={colors.textMuted} />
-          </TouchableOpacity>
-        </View>
+        </ScrollView> : null}
 
         {/* T2-B 3.1. Les offres ont enfin une entrée dans Explorer.
             Elles n'en avaient AUCUNE : la grille des catégories ne contient que
@@ -783,164 +717,32 @@ export default function ExploreHomeScreen() {
       </ScrollView>
       </ScrollStateProvider>
 
-      {/*
-        * T2b.1 (b). Le bouton S'EFFACE en descendant et REVIENT en remontant ou
-        * à l'arrêt, par une translation courte. Pas de fondu, pas d'ombre
-        * nouvelle : la règle du design plat vaut aussi pour une animation. La
-        * décision vient de `faudraitMasquer`, une fonction pure que le harnais
-        * conduit avec une suite de positions.
-        */}
-      <Animated.View
-        accessibilityElementsHidden={fabMasque}
-        importantForAccessibility={fabMasque ? 'no-hide-descendants' : 'auto'}
-        pointerEvents={fabMasque ? 'none' : 'auto'}
-        className="absolute right-5"
-        style={{
-          bottom: tabBarHeight + FAB_BOTTOM_GAP,
-          transform: [{ translateY: fabTranslation }],
-        }}
-      >
-      <TouchableOpacity
-        onPress={() => setIsCreateMenuOpen(true)}
-        activeOpacity={0.85}
-        className="items-center justify-center rounded-full"
-        /*
-         * P1 f. Le bouton RESTE, et ce n'est pas un doublon du « + » de la barre.
-         *
-         * <p>Le « + » de la barre va à `/(create)/choice` ou `/(partner)/choice` :
-         * publication, événement, offre. Celui-ci ouvre les deux actions PROPRES à
-         * Explorer — « Créer une nouvelle aventure » et « Créer un lieu » — qui
-         * n'existent nulle part ailleurs dans l'application. Le supprimer
-         * supprimerait le seul accès à la suggestion de lieu d'un explorateur.</p>
-         *
-         * <p>Ses mesures sont celles que la marge basse du défilement réserve :
-         * les deux lisent `FAB_SIZE` et `FAB_BOTTOM_GAP`, donc rien ne peut plus
-         * s'arrêter dessous.</p>
-         */
-        style={{
-          height: FAB_SIZE,
-          width: FAB_SIZE,
-          backgroundColor: '#DC2626',
-          shadowColor: '#DC2626',
-          shadowOpacity: 0.35,
-          shadowRadius: 10,
-          elevation: 8,
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={t('explore.home.createInExplore')}
-      >
-        <MapPinPlus size={28} color="#FFFFFF" />
-      </TouchableOpacity>
-      </Animated.View>
-
-      <ExploreCreateMenu
-        visible={isCreateMenuOpen}
-        bottomInset={insets.bottom}
-        onClose={() => setIsCreateMenuOpen(false)}
-        onCreateAdventure={() => {
-          setIsCreateMenuOpen(false);
-          router.push('/(explore)/adventure');
-        }}
-        onSuggestPlace={() => {
-          setIsCreateMenuOpen(false);
-          router.push('/(create)/suggest-place-step1');
-        }}
-        adventureAvailable={adventureAvailability !== 'absent'}
-      />
       {undoFeedback ? <View className="absolute bottom-5 left-4 right-20 flex-row items-center rounded-2xl border p-3" style={{ backgroundColor: colors.card, borderColor: colors.border }}><Text className="flex-1 text-xs" style={{ color: colors.text }}>{t('explore.home.suggestionHidden')}</Text><TouchableOpacity disabled={undoFeedbackMutation.isPending} onPress={() => void undoFeedbackMutation.mutateAsync(undoFeedback).then(() => setUndoFeedback(null)).catch(() => Alert.alert(t('explore.home.undoFailedTitle'), t('explore.home.undoFailed')))} accessibilityRole="button" accessibilityLabel={t('explore.home.undoHiding')}><Text className="text-xs font-extrabold" style={{ color: undoFeedbackMutation.isPending ? colors.textMuted : colors.primary }}>{t('common.cancel')}</Text></TouchableOpacity></View> : null}
 
     </View>
   );
 }
 
-function ExploreCreateMenu({
-  visible,
-  bottomInset,
-  onClose,
-  onCreateAdventure,
-  onSuggestPlace,
-  adventureAvailable,
-}: {
-  visible: boolean;
-  bottomInset: number;
-  onClose: () => void;
-  onCreateAdventure: () => void;
-  onSuggestPlace: () => void;
-  /** Faux quand recommendation-service ne repond pas : l'entree disparait (T2-B 5.2). */
-  adventureAvailable: boolean;
-}) {
+function FeaturedRegionCard({ onPress }: { onPress: () => void }) {
   const t = useT();
   const colors = useThemeStore((state) => state.colors);
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View className="flex-1 justify-end">
-        <Pressable className="absolute inset-0" style={{ backgroundColor: colors.overlay }} onPress={onClose} accessibilityLabel={t('explore.home.closeActions')} />
-        <View className="rounded-t-[30px] border-t px-4 pt-3" style={{ backgroundColor: colors.card, borderColor: colors.border, paddingBottom: bottomInset + 20 }}>
-          <View className="mb-4 h-1 w-10 self-center rounded-full" style={{ backgroundColor: colors.textMuted }} />
-          <Text className="text-xl font-extrabold" style={{ color: colors.text }}>{t('explore.home.createInExplore')}</Text>
-          <Text className="mt-1 text-sm" style={{ color: colors.textSecondary }}>{adventureAvailable ? t('explore.home.actionsHint') : t('explore.home.actionsHintPlaceOnly')}</Text>
-          {/*
-            T2-B 5.2. Tant que recommendation-service ne repond pas, cette
-            entree menait a un ecran qui echouait : elle disparait au lieu de
-            promettre ce qui n'existe pas. Elle revient d'elle-meme des que le
-            service repond, sans changement de code.
-          */}
-          {adventureAvailable ? <CreateMenuAction icon="compass-outline" title={t('explore.home.createAdventure')} description={t('explore.home.createAdventureHint')} onPress={onCreateAdventure} /> : null}
-          <CreateMenuAction icon="location-outline" title={t('explore.home.createPlace')} description={t('explore.home.createPlaceHint')} onPress={onSuggestPlace} />
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-function CreateMenuAction({ icon, title, description, onPress }: { icon: string; title: string; description: string; onPress: () => void }) {
-  const colors = useThemeStore((state) => state.colors);
-  return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.78} className="mt-4 min-h-20 flex-row items-center rounded-2xl border p-4" style={{ backgroundColor: colors.surface, borderColor: colors.border }} accessibilityRole="button">
-      <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: '#DC262618' }}><Icon name={icon as never} size={22} color="#DC2626" /></View>
-      <View className="ml-3 flex-1"><Text className="font-bold" style={{ color: colors.text }}>{title}</Text><Text className="mt-1 text-xs leading-4" style={{ color: colors.textSecondary }}>{description}</Text></View>
-      <Icon name="chevron-forward" size={20} color={colors.textMuted} />
-    </TouchableOpacity>
-  );
-}
-
-function FeaturedRegionCard({ region, onPress }: { region: Region; onPress: () => void }) {
-  const t = useT();
-  const language = useAppLanguage();
-  const colors = useThemeStore((state) => state.colors);
-  const hasImage = Boolean(region.cover_image_url);
 
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.9}
-      className="mx-4 mb-7 mt-1 h-56 overflow-hidden rounded-3xl"
-      style={{ backgroundColor: colors.elevated }}
-      accessibilityRole="button"
-      accessibilityLabel={t('explore.home.discoverRegionNamed', { region: areaName(region, language) })}
-    >
-      {hasImage ? (
-        <Image source={{ uri: region.cover_image_url }} style={{ position: 'absolute', inset: 0 }} contentFit="cover" transition={180} />
-      ) : (
-        <LinearGradient colors={HERO_FALLBACK_COLORS} style={{ position: 'absolute', inset: 0 }} />
-      )}
-      <LinearGradient colors={['rgba(6, 12, 24, 0.05)', 'rgba(6, 12, 24, 0.88)']} style={{ position: 'absolute', inset: 0 }} />
+    <View className="mx-4 mb-7 mt-4 h-64 overflow-hidden rounded-3xl" style={{ backgroundColor: colors.elevated }}>
+      <Image source={{ uri: ADVENTURE_HERO_IMAGE }} style={{ position: 'absolute', inset: 0 }} contentFit="cover" transition={180} />
+      <LinearGradient colors={['rgba(4, 10, 18, 0.98)', 'rgba(4, 10, 18, 0.75)', 'rgba(4, 10, 18, 0.08)']} locations={[0, 0.48, 1]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: 'absolute', inset: 0 }} />
       <View className="flex-1 justify-between p-5">
-        <View className="self-start rounded-full bg-black/35 px-3 py-1.5">
-          <Text className="text-[11px] font-extrabold uppercase tracking-wider text-white">{t('explore.home.featured')}</Text>
-        </View>
+        <Icon name="compass-outline" size={32} color="#FFFFFF" />
         <View>
-          <Text className="text-2xl font-black text-white">{t('explore.visitRegion', { region: region.name })}</Text>
-          <Text className="mt-1 text-sm leading-5 text-white/85" numberOfLines={2}>
-            {region.description || t('explore.home.regionSubtitle')}
-          </Text>
-          <View className="mt-4 flex-row items-center self-start rounded-full bg-white px-4 py-2.5">
-            <Text className="text-xs font-extrabold text-[#162033]">{t('explore.home.discover')}</Text>
-            <Icon name="arrow-forward" size={15} color="#162033" />
-          </View>
+          <Text className="max-w-[80%] text-[27px] font-black leading-8 text-white">{t('explore.home.adventureHeroTitle')}</Text>
+          <Text className="mt-2 max-w-[80%] text-sm leading-5 text-white">{t('explore.home.adventureHeroSubtitle')}</Text>
+          <TouchableOpacity onPress={onPress} className="mt-4 min-h-12 flex-row items-center self-start rounded-2xl px-4 py-3" style={{ backgroundColor: '#DC2626' }} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={t('explore.home.adventureHeroAction')}>
+            <Text className="mr-2 text-sm font-extrabold text-white">{t('explore.home.adventureHeroAction')}</Text>
+            <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
         </View>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 }
 

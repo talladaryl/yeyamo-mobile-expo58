@@ -153,8 +153,9 @@ scenario('Chaque module dont la branche morte a été retirée garde une entrée
       && /\/\(explore\)\/events'\)/.test(eventDetail));
   check('offers : rail dédié et fiche du lieu',
     /router\.push\('\/\(offers\)'\)/.test(explore) && /router\.push\('\/\(offers\)'\)/.test(place));
-  check('experiences : accès rétabli dans Explorer',
-    /pathname: '\/\(explore\)\/experiences'/.test(explore));
+  check('experiences : route conservée, carte dédiée retirée d’Explorer',
+    !/pathname: '\/\(explore\)\/experiences'/.test(explore)
+      && /name="\(explore\)\/experiences"/.test(code('src/app/_layout.tsx')));
   check('artworks : accès rétabli dans le pôle culturel',
     /route: '\/\(explore\)\/artworks'/.test(culture));
   check('artisans : pôle culturel', /route: '\/\(explore\)\/artisans'/.test(culture));

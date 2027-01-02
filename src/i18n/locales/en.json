@@ -1803,6 +1803,9 @@
     },
     "filters": "Filters",
     "home": {
+      "adventureHeroTitle": "Plan your adventure",
+      "adventureHeroSubtitle": "Create an itinerary around what you love.",
+      "adventureHeroAction": "Plan an outing",
       "actionsHint": "Plan an adventure or contribute a new place.",
       "actionsHintPlaceOnly": "Contribute a new place.",
       "basedOnPreferences": "Based on your preferences and what you have seen",

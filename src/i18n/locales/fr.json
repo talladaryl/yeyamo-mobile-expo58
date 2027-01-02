@@ -1803,6 +1803,9 @@
     },
     "filters": "Filtres",
     "home": {
+      "adventureHeroTitle": "Planifie ton aventure",
+      "adventureHeroSubtitle": "Crée un itinéraire selon tes envies.",
+      "adventureHeroAction": "Planifier une sortie",
       "actionsHint": "Préparez une aventure ou contribuez avec un nouveau lieu.",
       "actionsHintPlaceOnly": "Contribuez avec un nouveau lieu.",
       "basedOnPreferences": "Selon vos préférences et vos découvertes",

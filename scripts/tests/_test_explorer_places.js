@@ -265,13 +265,10 @@ scenario('Un rail affiche ses vraies cartes hors démonstration', (check) => {
 // P1 f — mise en page
 // ---------------------------------------------------------------------------
 
-scenario('Rien ne reste sous la barre ni sous le bouton flottant', (check) => {
+scenario('Le contenu reste dégagé au-dessus de la barre', (check) => {
   const explore = strip(read('src/app/(tabs)/explore.tsx'));
-  check('les mesures du bouton sont nommées', /const FAB_SIZE = 56;/.test(explore) && /const FAB_BOTTOM_GAP = 12;/.test(explore));
-  check('la marge basse dégage la barre ET le bouton',
-    /paddingBottom: tabBarHeight \+ FAB_BOTTOM_GAP \+ FAB_SIZE \+ 16/.test(explore));
-  check('le bouton se pose avec les mêmes mesures',
-    /bottom: tabBarHeight \+ FAB_BOTTOM_GAP,/.test(explore) && /height: FAB_SIZE,/.test(explore));
+  check('la marge basse dégage la barre', /paddingBottom: tabBarHeight \+ 28/.test(explore));
+  check('aucun bouton flottant Explorer ne recouvre le contenu', !/<Animated\.View/.test(explore) && !/setIsCreateMenuOpen/.test(explore));
   check('la hauteur de barre vient de tabBarMetrics', /useYeyamoTabBarHeight\(\)/.test(explore));
 
   const metrics = code('src/components/navigation/tabBarMetrics.ts');
@@ -279,16 +276,27 @@ scenario('Rien ne reste sous la barre ni sous le bouton flottant', (check) => {
   check('et la marge basse minimale', /Math\.max\(safeAreaBottom, TAB_BAR_MIN_BOTTOM\)/.test(metrics));
 });
 
-scenario('Le bouton « + » d\'Explorer ne double pas celui de la barre', (check) => {
+scenario('La création globale et le hero gardent leurs accès', (check) => {
   const tabs = code('src/app/(tabs)/_layout.tsx');
   check('le « + » de la barre mène au choix de création',
     /router\.push\(user\?\.user_type === 'partner' \? '\/\(partner\)\/choice' : '\/\(create\)\/choice'\)/.test(tabs));
 
   const explore = strip(read('src/app/(tabs)/explore.tsx'));
-  check('celui d\'Explorer ouvre ses deux actions propres',
-    /onCreateAdventure/.test(explore) && /onSuggestPlace/.test(explore));
-  check('la suggestion de lieu n\'a pas d\'autre accès',
-    /router\.push\('\/\(create\)\/suggest-place-step1'\)/.test(explore));
+  check('le hero ouvre le parcours standard', /const onCreateAdventure = \(\) => router\.push\('\/\(explore\)\/adventure'\)/.test(explore));
+  check('le menu Créer propose la suggestion de lieu', /place: '\/\(create\)\/suggest-place-step1'/.test(code('src/app/(create)/choice.tsx')));
+});
+
+scenario('Les catégories gardent leur source et leur navigation avec des cartes mesurables', (check) => {
+  const explore = strip(read('src/app/(tabs)/explore.tsx'));
+  const card = code('src/components/explore/CategoryCard.tsx');
+  check('le rail utilise les catégories reçues et leurs identifiants',
+    /categories\.slice\(0, 7\)\.map/.test(explore) && /openCategory\(category\.id\)/.test(explore));
+  check('le rail horizontal réserve une hauteur explicite',
+    /height: 124/.test(explore) && /width: 112, height: 112/.test(explore));
+  check('la carte photo a une taille mesurable',
+    /width: 112, height: 112/.test(card) && /CATEGORY_PHOTOS\[category\.id/.test(card));
+  check('l’en-tête ne dessine plus la bordure noire',
+    !/className="border-b px-4 pb-3 pt-2"/.test(explore));
 });
 
 // ---------------------------------------------------------------------------
